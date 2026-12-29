@@ -8,6 +8,8 @@ import re
 import sympy as sp
 from sympy.printing.latex import LatexPrinter
 from sympy.core.function import AppliedUndef
+from sympy.matrices.expressions import MatrixExpr, MatrixSymbol, MatMul, MatAdd, Identity, ZeroMatrix, Transpose, Adjoint, Determinant, Trace, KroneckerProduct, DiagMatrix, DiagonalMatrix, DiagonalOf
+from sympy.matrices.exceptions import ShapeError
 
 TOKEN = re.compile(r"\\[A-Za-z]+|\\[^A-Za-z]|(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z]|[^\s]")
 SKIP = {r"\left", r"\right", r"\,", r"\;", r"\!", r"\:", r"\quad", r"\qquad", r"\displaystyle"}
@@ -18,18 +20,44 @@ CONSTANTS = {r"\pi":sp.pi,r"\infty":sp.oo}
 DIFF = {r"\svdiffop",r"\svpartialop",r"\partial"}
 TRAITS = {r"\alpha",r"\beta",r"\gamma",r"\delta",r"\epsilon",r"\varepsilon",r"\zeta",r"\eta",r"\theta",r"\vartheta",r"\iota",r"\kappa",r"\lambda",r"\mu",r"\nu",r"\xi",r"\rho",r"\varrho",r"\sigma",r"\varsigma",r"\tau",r"\upsilon",r"\phi",r"\varphi",r"\chi",r"\psi",r"\omega",r"\Gamma",r"\Delta",r"\Theta",r"\Lambda",r"\Xi",r"\Pi",r"\Sigma",r"\Upsilon",r"\Phi",r"\Psi",r"\Omega",r"\ell",r"\hbar"}
 class InputError(ValueError): pass
+def dimension(name):
+    name=str(name)
+    if re.fullmatch(r"[1-9]\d*",name):return sp.Integer(name)
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*",name):return sp.Symbol(name,integer=True,positive=True)
+    raise InputError("Matrix dimensions must be positive integers or symbolic names (e.g. n).")
+
+def variable_object(v):
+    kind=v.get("kind","scalar")
+    if kind in ("matrix","vector"):
+        return MatrixSymbol(v["alias"],dimension(v.get("rows","n")),sp.S.One if kind=="vector" else dimension(v.get("cols","n")))
+    return sp.Symbol(v["alias"])
+
 class Differential(sp.Function):
     nargs=2
 
+class MatrixRank(sp.Function):
+    nargs=1
+    is_commutative=True
+    is_integer=True
+    is_nonnegative=True
+    @classmethod
+    def eval(cls,a):
+        if isinstance(a,Identity):return a.rows
+        if isinstance(a,ZeroMatrix):return sp.S.Zero
+        if isinstance(a,(Transpose,Adjoint)):return cls(a.arg)
+        if isinstance(a,sp.Inverse):return a.rows
+
+
 class Context:
     def __init__(self, definitions, dependent=None, independent=None):
-        self.by_command = {"\\"+v["id"]: sp.Symbol(v["alias"]) for v in definitions}
+        self.by_command = {"\\"+v["id"]: variable_object(v) for v in definitions}
         self.by_name = {v["alias"]: self.by_command["\\"+v["id"]] for v in definitions}
         self.names = {symbol: command+" " for command,symbol in self.by_command.items()}
         self.dependent = self.symbol(dependent) if dependent else None
         self.independent = self.symbol(independent) if independent else None
         if self.dependent is not None and self.dependent == self.independent:
             raise InputError("Dependent and independent variables must be different.")
+        if isinstance(self.dependent,MatrixExpr) or isinstance(self.independent,MatrixExpr):raise InputError('ODE solving currently requires scalar variables.')
         self.function = sp.Function(self.dependent.name) if self.dependent is not None else None
     def symbol(self, name):
         return self.by_name.get(name, sp.Symbol(name)) if name else None
@@ -68,22 +96,39 @@ class Parser:
             t=self.peek()
             if t in (None, "}",")","]","|",",","="): break
             if t in ("+","-"): prec=10; op=t
-            elif t in ("*",r"\cdot",r"\times","/",r"\div"): prec=20; op=t
+            elif t in ("*",r"\cdot",r"\times","/",r"\div",r"\svkron",r"\otimes"): prec=20; op=t
             else: prec=20; op="implicit"
             if prec<minimum: break
             if op!="implicit": self.take()
             right=self.expr(prec+1)
-            if op=="+": left=left+right
-            elif op=="-": left=left-right
+            if op in ("+","-"):
+                lm,rm=isinstance(left,MatrixExpr),isinstance(right,MatrixExpr)
+                if lm and rm and left.shape!=right.shape:raise ShapeError("Matrix addition requires matching dimensions.")
+                if lm!=rm:
+                    if lm and right==0:right=ZeroMatrix(*left.shape)
+                    elif rm and left==0:left=ZeroMatrix(*right.shape)
+                    else:raise ShapeError("Cannot add a scalar to a matrix.")
+                left=left+right if op=="+" else left-right
             elif op in ("/",r"\div"): left=self.divide(left,right)
-            else: left=left*right
+            elif op in (r"\svkron",r"\otimes"):
+                if not isinstance(left,MatrixExpr) or not isinstance(right,MatrixExpr):raise InputError("Kronecker product requires two matrices.")
+                left=KroneckerProduct(left,right)
+            else:
+                if isinstance(left,MatrixExpr) and isinstance(right,MatrixExpr) and left.cols!=right.rows:raise ShapeError('Inner matrix dimensions must match.')
+                left=left*right
         return left
     def factor(self):
         if self.peek() in ("+","-"):
             sign=self.take(); v=self.factor(); return v if sign=="+" else -v
         v=self.atom()
         if self.peek()=="^":
-            self.take(); v=v**self.exponent()
+            self.take(); power=self.exponent()
+            if isinstance(power,sp.Symbol) and power.name in ("svtranspose","svadjoint"):
+                if not isinstance(v,MatrixExpr):raise InputError("Transpose requires a matrix or vector.")
+                v=v.T if power.name=="svtranspose" else v.adjoint()
+            else:
+                if isinstance(v,MatrixExpr) and v.rows!=v.cols:raise ShapeError('Matrix powers require a square matrix.')
+                v=v**power
         return v
     def atom(self):
         t=self.take()
@@ -101,6 +146,26 @@ class Parser:
         if t==r"\sqrt":
             order=self.group("[","]") if self.peek()=="[" else 2
             return sp.root(self.arg(),order)
+        if t in (r"\svtranspose",r"\svadjoint",r"\dagger"):
+            return sp.Symbol("svtranspose" if t==r"\svtranspose" else "svadjoint")
+        if t in (r"\svidentity",r"\svzero"):
+            def read_dim():
+                self.expect("{");parts=[]
+                while self.peek() not in ("}",None):parts.append(self.take())
+                self.expect("}");return dimension("".join(parts))
+            rows=read_dim()
+            return Identity(rows) if t==r"\svidentity" else ZeroMatrix(rows,read_dim())
+        if t in (r"\svrank",r"\svdiag",r"\svdiagof"):
+            value=self.atom() if self.peek() in ("{","(","[") else self.factor()
+            if not isinstance(value,MatrixExpr):raise InputError("This operation requires a matrix or vector.")
+            if t==r"\svrank":return MatrixRank(value)
+            if t==r"\svdiagof":return DiagonalOf(value)
+            if value.cols==1 or value.rows==1:return DiagMatrix(value)
+            return DiagonalMatrix(value)
+        if t in (r"\det",r"\svtrace"):
+            value=self.atom() if self.peek() in ("{","(","[") else self.factor()
+            if not isinstance(value,MatrixExpr) or value.rows!=value.cols:raise InputError("Determinant and trace require a square matrix.")
+            return Determinant(value).doit() if t==r"\det" else Trace(value).doit()
         if t==r"\svfun":
             # Explicit, round-trippable symbolic function application.
             self.expect("{"); name=self.take(); self.expect("}")
@@ -132,10 +197,12 @@ class Parser:
         elif re.fullmatch("[A-Za-z]",t): v=sp.Symbol(t)
         else: raise InputError("Unsupported notation: "+t)
         if self.peek()=="_":
+            if isinstance(v,MatrixExpr):raise InputError("Define indexed matrices as separate variables.")
             self.take(); sub=self.arg()
             v=sp.Symbol(v.name+"_"+str(sub))
         return self.ctx.value(v)
     def divide(self,a,b):
+        if isinstance(b,MatrixExpr):raise InputError("Matrix division is ambiguous. Use inverse and multiply on the correct side.")
         if isinstance(a,Differential) and isinstance(b,Differential):
             expr,order=a.args; var,border=b.args
             if border!=1: raise InputError("Use d^n y / d x^n for higher derivatives.")
@@ -181,6 +248,32 @@ class NotebookPrinter(LatexPrinter):
     def __init__(self,ctx):
         super().__init__({"symbol_names":ctx.names,"mul_symbol":"dot","imaginary_unit":"ri"})
         self.ctx=ctx
+    def _matrix_operand(self,expr):
+        value=self._print(expr)
+        return value if isinstance(expr,(MatrixSymbol,Identity,ZeroMatrix)) else r"\left("+value+r"\right)"
+    def _print_Transpose(self,expr):
+        return self._matrix_operand(expr.arg)+r"^{\svtranspose}"
+    def _print_Adjoint(self,expr):
+        return self._matrix_operand(expr.arg)+r"^{\svadjoint}"
+    def _print_Determinant(self,expr):
+        return r"\det\left("+self._print(expr.arg)+r"\right)"
+    def _print_Trace(self,expr):
+        return r"\svtrace\left("+self._print(expr.arg)+r"\right)"
+    def _print_Identity(self,expr):
+        return r"\svidentity{"+str(expr.rows)+"}"
+    def _print_ZeroMatrix(self,expr):
+        return r"\svzero{"+str(expr.rows)+"}{"+str(expr.cols)+"}"
+    def _print_KroneckerProduct(self,expr):
+        return r"\svkron ".join(self._matrix_operand(a) for a in expr.args)
+    def _print_DiagMatrix(self,expr):
+        return r"\svdiag\left("+self._print(expr.args[0])+r"\right)"
+    def _print_DiagonalMatrix(self,expr):
+        return r"\svdiag\left("+self._print(expr.arg)+r"\right)"
+    def _print_DiagonalOf(self,expr):
+        return r"\svdiagof\left("+self._print(expr.arg)+r"\right)"
+    def _print_MatrixRank(self,expr,exp=None):
+        value=r"\svrank\left("+self._print(expr.args[0])+r"\right)"
+        return value if exp is None else value+"^{"+str(exp)+"}"
     def _print_Function(self,expr,exp=None):
         if isinstance(expr,AppliedUndef) and len(expr.args)==1:
             name=expr.func.__name__
@@ -240,6 +333,66 @@ def explicit_value_equation(equation, expected=None):
         return sp.Eq(value,other,evaluate=False)
     return equation
 
+def matrix_sides(sides):
+    left,right=sides[0],sides[1] if len(sides)>1 else sp.S.Zero
+    if isinstance(left,MatrixExpr) and right==0:right=ZeroMatrix(*left.shape)
+    if isinstance(right,MatrixExpr) and left==0:left=ZeroMatrix(*right.shape)
+    if not isinstance(left,MatrixExpr) or not isinstance(right,MatrixExpr) or left.shape!=right.shape:
+        raise InputError("Matrix equation sides must have matching dimensions.")
+    return left,right
+
+def matrix_product(factors, size):
+    return MatMul(*factors).doit() if factors else Identity(size)
+
+def inverse_checked(value):
+    if value.rows!=value.cols:raise InputError("Cannot isolate the variable using a non-square inverse.")
+    if isinstance(value,ZeroMatrix):raise InputError("Coefficient matrix is singular.")
+    return value.inverse().doit()
+
+def split_matrix_term(term,target):
+    coefficient,mats=term.as_coeff_matrices() if isinstance(term,MatMul) else (sp.S.One,[term])
+    if mats.count(target)!=1 or any(m.has(target) for m in mats if m!=target):
+        raise InputError("Matrix Solve supports equations linear in the selected matrix.")
+    i=mats.index(target)
+    left=matrix_product(mats[:i],target.rows)
+    if coefficient!=1:left=MatMul(coefficient,left).doit()
+    return left,matrix_product(mats[i+1:],target.cols)
+
+def solve_matrix(sides,target):
+    left,right=matrix_sides(sides)
+    residual=(left-right).expand()
+    terms=list(residual.args) if isinstance(residual,MatAdd) else [residual]
+    dependent=[t for t in terms if t.has(target)]
+    independent=[t for t in terms if not t.has(target)]
+    if not dependent:raise InputError("Selected matrix is absent after simplification.")
+    parts=[split_matrix_term(t,target) for t in dependent]
+    if all(r==parts[0][1] for l,r in parts):
+        L=MatAdd(*(l for l,r in parts)).doit() if len(parts)>1 else parts[0][0]
+        R=parts[0][1]
+    elif all(l==parts[0][0] for l,r in parts):
+        L=parts[0][0]
+        R=MatAdd(*(r for l,r in parts)).doit()
+    else:raise InputError("Cannot isolate this matrix by left/right multiplication (e.g. Sylvester equation).")
+    rhs=-MatAdd(*independent).doit() if independent else ZeroMatrix(*residual.shape)
+    return MatMul(inverse_checked(L),rhs,inverse_checked(R)).doit()
+
+def matrix_factor(expr):
+    if not isinstance(expr,MatAdd):return expr
+    terms=[]
+    for term in expr.args:
+        c,m=term.as_coeff_matrices() if isinstance(term,MatMul) else (sp.S.One,[term])
+        terms.append((c,m))
+    # Factor only common ordered outer products, never commute matrix factors.
+    if all(m and m[0]==terms[0][1][0] for c,m in terms):
+        outer=terms[0][1][0]
+        rest=MatAdd(*(MatMul(c,matrix_product(m[1:],outer.cols)).doit() for c,m in terms)).doit()
+        return MatMul(outer,rest).doit()
+    if all(m and m[-1]==terms[0][1][-1] for c,m in terms):
+        outer=terms[0][1][-1]
+        rest=MatAdd(*(MatMul(c,matrix_product(m[:-1],outer.rows)).doit() for c,m in terms)).doit()
+        return MatMul(rest,outer).doit()
+    return expr
+
 def calculate(payload):
     op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
     if len(raw)>12000:raise InputError("Expression is too long.")
@@ -266,6 +419,10 @@ def calculate(payload):
     if op=="solve":
         x=ctx.symbol(payload.get("target"))
         if x is None:raise InputError("Choose a variable.")
+        if isinstance(x,MatrixSymbol):
+            solution=solve_matrix(sides,x)
+            return [pr.doprint(x)+" = "+pr.doprint(solution)]
+        if any(isinstance(v,MatrixExpr) for v in sides):raise InputError("Select a matrix or vector to solve a matrix equation.")
         equation=sp.Eq(sides[0],sides[1] if len(sides)>1 else 0,evaluate=False)
         # Old explicit ODE results contain f(x). An isolated function value can
         # be rearranged like an ordinary symbol; do not strip arbitrary calls.
@@ -279,11 +436,13 @@ def calculate(payload):
         if len(sides)!=1:raise InputError("Select an expression without an equals sign.")
         x=ctx.symbol(payload.get("target"))
         if x is None:raise InputError("Choose a variable.")
+        if isinstance(x,MatrixExpr) or isinstance(sides[0],MatrixExpr):raise InputError("Matrix differentiation and integration are not implemented.")
         return [pr.doprint(sp.diff(sides[0],x) if op=="diff" else sp.integrate(sides[0],x))]
-    transform={"simplify":lambda x:sp.simplify(x.doit()),"expand":sp.expand,"factor":sp.factor,"evaluate":lambda x:x.doit()}.get(op)
+    transform={"simplify":lambda x:sp.simplify(x.doit()),"expand":sp.expand,"factor":lambda x:matrix_factor(x) if isinstance(x,MatrixExpr) else sp.factor(x),"evaluate":lambda x:x.doit()}.get(op)
     if transform is None:raise InputError("Unknown operation.")
     return ["=".join(pr.doprint(transform(s)) for s in sides)]
 
 def calculate_json(request):
     try:return json.dumps({"lines":calculate(json.loads(request))})
+    except ShapeError:return json.dumps({"error":"Incompatible matrix dimensions for this operation."})
     except Exception as e:return json.dumps({"error":str(e) or type(e).__name__})

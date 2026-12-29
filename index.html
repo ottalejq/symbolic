@@ -1,18 +1,19 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#141821"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><style>
-*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#172033;background:#f6f7fa;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #ddd}h1{font-size:20px;margin:0 auto 0 4px}button,input{font:inherit}button{border:1px solid #dce0e7;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#243d75;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #edf0f5;padding:12px 0}article.active{border-left:3px solid #4169ae;padding-left:6px}article span{color:#8790a0;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#e4edff}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#e8eef9;border-color:#d6e0f2;color:#243d75}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#596579;padding:4px 10px;min-height:22px}dialog{border:1px solid #ddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#17203355}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #dce0e7;border-radius:10px;padding:6px;margin:8px 0;background:#f6f7fa}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#e8eef9;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#a52a30;margin:6px 0}.primary{background:#243d75;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#e8eef9;border:1px solid #d6e0f2;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#e8eef9}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#596579;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#172033;background:#f6f7fa;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #ddd}h1{font-size:20px;margin:0 auto 0 4px}button,input,select{font:inherit}button{border:1px solid #dce0e7;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#243d75;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #edf0f5;padding:12px 0}article.active{border-left:3px solid #4169ae;padding-left:6px}article span{color:#8790a0;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#e4edff}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#e8eef9;border-color:#d6e0f2;color:#243d75}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#596579;padding:4px 10px;min-height:22px}dialog{border:1px solid #ddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#17203355}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #dce0e7;border-radius:10px;padding:6px;margin:8px 0;background:#f6f7fa}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#e8eef9;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#a52a30;margin:6px 0}.primary{background:#243d75;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#e8eef9;border:1px solid #d6e0f2;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#e8eef9}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#596579;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
 
 :root{color-scheme:dark;--bg:#141821;--paper:#1a202b;--text:#edf1fa;--muted:#a9b5c8;--line:#343e50;--key:#252e3d;--accent:#6688d0;--active:#354b75;--variable:#273957;--variable-text:#dbe8ff;--selected:#222e42;--error:#ff9e9e;--highlight:#385377}
 :root[data-theme="light"]{color-scheme:light;--bg:#f6f7fa;--paper:#fff;--text:#172033;--muted:#596579;--line:#dce0e7;--key:#fff;--accent:#4169ae;--active:#243d75;--variable:#e8eef9;--variable-text:#243d75;--selected:#f5f8fe;--error:#a52a30;--highlight:#e4edff}
 body{background:var(--bg);color:var(--text)}header,footer{border-color:var(--line)}main{background:var(--paper);min-height:0}article{border-color:var(--line)}article.active{border-left-color:var(--accent);background:var(--selected)}article span,#status,.section-label{color:var(--muted)}
-button,input{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:#fff;border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button,input,select{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:#fff;border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .variable-keys button,.modifier-grid button,.target-grid button,.variable-library .saved-symbol{background:var(--variable);border-color:var(--line);color:var(--variable-text)}
 math-field{color:inherit;background:transparent;--caret-color:var(--accent);--selection-background-color:var(--highlight);--selection-color:var(--text);--contains-highlight-background-color:var(--highlight)}
 .math-preview{--caret-color:transparent}.composer{background:var(--bg);border-color:var(--line)}dialog{background:var(--paper);color:var(--text);border-color:var(--line)}dialog::backdrop{background:#0008}button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}.dialog-error{color:var(--error)}
 .variable-library .saved-symbol{gap:4px;padding:2px 3px 2px 8px}.delete-variable{min-width:30px;min-height:30px;padding:2px 6px;border:0;background:transparent;color:var(--error);font-size:20px;line-height:1}.theme-toggle{min-width:36px;padding:5px;font-size:19px}
+.variable-type{display:flex;align-items:center;gap:8px;margin:6px 0}.variable-type select{flex:1;min-width:0;border-radius:8px;padding:8px}.shape-fields{display:flex;gap:8px;margin:4px 0}.shape-fields[hidden],.shape-fields label[hidden]{display:none}.shape-fields label{flex:1;min-width:0;font-size:12px;color:var(--muted)}.shape-fields input{margin:3px 0;padding:7px;border-radius:7px}.shape-tag{font-size:10px;color:var(--muted);white-space:nowrap}nav button{padding:8px 3px;font-size:14px}
 </style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="manage">Variables</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="keys" id="keys"></div></div></footer><dialog id="variables">
   <div class="dialog-head"><h2>Variables</h2><button type="button" id="closevars">Done</button></div>
   <div class="section-label">Saved variables</div><div class="variable-library" id="varlist"></div>
-  <div class="section-label">New variable</div>
+  <div class="section-label">New variable</div><div class="variable-type"><label for="varKind">Type</label><select id="varKind"><option value="scalar">Scalar</option><option value="vector">Vector</option><option value="matrix">Matrix</option></select></div><div id="varShape" class="shape-fields" hidden><label>Rows<input id="varRows" value="n" autocapitalize="off" autocomplete="off"></label><label>Columns<input id="varCols" value="n" autocapitalize="off" autocomplete="off"></label></div>
   <div class="composer"><math-field id="varEditor" math-virtual-keyboard-policy="manual" aria-label="Variable notation" placeholder="x"></math-field></div>
   <div class="composer-tools" id="composerTools"></div>
   <div class="modifier-grid" id="modifierKeys" aria-label="Notation modifiers"></div>
@@ -25,7 +26,7 @@ math-field{color:inherit;background:transparent;--caret-color:var(--accent);--se
   <div class="dialog-head"><h2 id="targetTitle">Choose variable</h2><button type="button" id="cancelTarget">Cancel</button></div>
   <div class="target-grid" id="targetKeys"></div>
   <form id="otherTarget" class="target-other"><input id="otherSymbol" type="text" autocapitalize="off" autocomplete="off" maxlength="1" pattern="[A-Za-z]" required placeholder="Other letter" aria-label="Other single-letter variable"><button>Use</button></form>
-</dialog><script>
+</dialog><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><script>
 window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=saved.vars||[{name:'sigma_max',latex:'\\sigma_{\\mathrm{max}}'},{name:'F_axial',latex:'F_{\\mathrm{axial}}'},{name:'A_cross',latex:'A_{\\mathrm{cross}}'},{name:'x',latex:'x'},{name:'y',latex:'y'}],active=null,mode='Symbolic';
 // Keep one recovery copy before migrating older untagged notebook data.
 try{if(Array.isArray(saved.vars)&&saved.vars.some(v=>!v.id)&&!localStorage.getItem('symbolic-v1-pre-atomic'))localStorage.setItem('symbolic-v1-pre-atomic',JSON.stringify(saved))}catch{}
@@ -40,10 +41,10 @@ function applyTheme(){
 }
 $('theme').onpointerdown=e=>e.preventDefault();$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';applyTheme();save()};
 applyTheme();
-const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}']]};function render(){
+const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}']],Matrix:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(','('],[')',')'],['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']]};function render(){
   const tabs=$('tabs'),variableKeys=$('variableKeys'),keys=$('keys');
   tabs.replaceChildren();
-  for(const [t,label] of [['Symbolic','Symbolic'],['Numbers','123'],['Advanced','Advanced']]){
+  for(const [t,label] of [['Symbolic','Symbolic'],['Numbers','123'],['Advanced','Advanced'],['Matrix','Matrix']]){
     const b=document.createElement('button');b.textContent=label;b.className=t===mode?'on':'';
     b.setAttribute('aria-pressed',String(t===mode));
     b.onpointerdown=e=>e.preventDefault();
@@ -52,7 +53,7 @@ const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){
   function key(container,label,value){
     const b=document.createElement('button');b.textContent=label;
     b.onpointerdown=e=>e.preventDefault();
-    b.onclick=()=>insert(value);container.append(b);
+    b.onclick=()=>mode==='Matrix'&&(value==='identity'||value==='zero')?matrixConstant(value):insert(value);container.append(b);
   }
   const scroll=variableKeys.scrollLeft;
   variableKeys.replaceChildren();
@@ -60,6 +61,7 @@ const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){
   if(mode!=='Numbers'){
     for(const v of vars.filter(v=>!v.deleted)){
       const b=mathButton(v.latex,()=>insert(macro(v)));
+      if(v.kind&&v.kind!=='scalar')b.title=variableShape(v);
       variableKeys.append(b);
     }
     variableKeys.scrollLeft=scroll;
@@ -82,6 +84,9 @@ function varlist(){
   for(const v of vars.filter(v=>!v.deleted)){
     const s=document.createElement('span');s.className='saved-symbol';
     s.append(mathPreview(v.latex));
+    if(v.kind&&v.kind!=='scalar'){
+      const tag=document.createElement('span');tag.className='shape-tag';tag.textContent=variableShape(v);s.append(tag);
+    }
     const b=document.createElement('button');b.type='button';b.className='delete-variable';
     b.textContent='×';b.setAttribute('aria-label','Remove variable '+v.latex);
     b.title='Remove variable from library';
@@ -93,6 +98,11 @@ function varlist(){
   }
 }
 const editor=$('varEditor');
+function variableShape(v){return (v.rows||'n')+'×'+(v.kind==='vector'?'1':v.cols||'n')}
+const validDimension=s=>/^(?:[1-9][0-9]*|[A-Za-z][A-Za-z0-9_]*)$/.test(s);
+function renderShape(){const kind=$('varKind').value;$('varShape').hidden=kind==='scalar';$('varCols').disabled=kind==='vector';if(kind==='vector')$('varCols').value='1';else if(kind==='matrix'&&$('varCols').value==='1')$('varCols').value='n'}
+$('varKind').onchange=renderShape;
+renderShape();
 let alphabet='Latin',upper=false;
 const greekLower=['alpha','beta','gamma','delta','epsilon','varepsilon','zeta','eta','theta','vartheta','iota','kappa','lambda','mu','nu','xi','omicron','pi','varpi','rho','varrho','sigma','varsigma','tau','upsilon','phi','varphi','chi','psi','omega'];
 const greekUpper=['A','B','Gamma','Delta','E','Z','H','Theta','I','K','Lambda','M','N','Xi','O','Pi','P','Sigma','T','Upsilon','Phi','X','Psi','Omega'];
@@ -160,13 +170,22 @@ function saveVariable(){
   if(!isVariableNotation(latex)){
     error.textContent='Use a symbolic name, not a number or a complete expression.';return;
   }
+  const kind=$('varKind').value;
+  const rows=$('varRows').value.trim(),cols=kind==='vector'?'1':$('varCols').value.trim();
+  if(kind!=='scalar'&&(!validDimension(rows)||!validDimension(cols))){
+    error.textContent='Use positive integers or dimension names such as n or m.';return;
+  }
   const existing=vars.find(v=>normalized(v.latex)===canonical);
   if(existing&&!existing.deleted){
     error.textContent='This variable already exists.';return;
   }
-  if(existing)existing.deleted=false;
-  else{
-    vars.push({id:variableId(vars.length),latex});
+  if(existing){
+    if((existing.kind||'scalar')!==kind||(kind!=='scalar'&&(existing.rows!==rows||existing.cols!==cols))){
+      error.textContent='This notation already belongs to a different variable type or shape. Choose a distinct notation.';return;
+    }
+    existing.deleted=false;
+  }else{
+    vars.push({id:variableId(vars.length),latex,kind,...(kind==='scalar'?{}:{rows,cols})});
     for(const f of fields())installMacros(f);
   }
   editor.value='';error.textContent='';
@@ -176,17 +195,32 @@ $('manage').onclick=()=>{varlist();$('varError').textContent='';$('variables').s
 $('closevars').onclick=()=>$('variables').close();
 $('addvar').onclick=saveVariable;
 setupComposer();
+function matrixConstant(type){
+  const dlg=$('matrixConstant'),isIdentity=type==='identity';
+  $('matrixTitle').textContent=isIdentity?'Identity matrix':'Zero matrix';
+  $('matrixColsLabel').hidden=isIdentity;$('matrixCols').required=!isIdentity;
+  $('matrixError').textContent='';
+  $('closeMatrixConstant').onclick=()=>dlg.close();
+  $('matrixConstantForm').onsubmit=e=>{
+    e.preventDefault();
+    const rows=$('matrixRows').value.trim(),cols=$('matrixCols').value.trim();
+    if(!validDimension(rows)||(!isIdentity&&!validDimension(cols))){$('matrixError').textContent='Enter a positive integer or a dimension name.';return}
+    dlg.close();
+    insert(isIdentity?'\\svidentity{'+rows+'}':'\\svzero{'+rows+'}{'+cols+'}');
+  };
+  dlg.showModal();
+}
 function chooseVariable(m,expressions,op,exclude=null){
   const dlg=$('targetDialog'),keys=$('targetKeys');
   return new Promise(resolve=>{
     keys.replaceChildren();$('otherSymbol').value='';$('otherSymbol').setCustomValidity('');$('otherSymbol').oninput=()=>$('otherSymbol').setCustomValidity('');
     $('targetTitle').textContent={solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to',dependent:'Dependent variable (e.g. y)',independent:'Independent variable (e.g. x)'}[op];
     const used=v=>expressions.some(s=>tokens(s).some(t=>t.value===macro(v)));
-    const ordered=m.filter(v=>v.alias!==exclude&&(!v.deleted||used(v))).sort((a,b)=>Number(used(b))-Number(used(a)));
+    const ordered=m.filter(v=>v.alias!==exclude&&(!v.deleted||used(v))&&(op==='solve'||!v.kind||v.kind==='scalar')).sort((a,b)=>Number(used(b))-Number(used(a)));
     for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.alias)));
     dlg.returnValue='';
     $('cancelTarget').onclick=()=>dlg.close('');
-    $('otherTarget').onsubmit=e=>{e.preventDefault();const letter=$('otherSymbol').value.trim();if(/^[A-Za-z]$/.test(letter)){const selected=m.find(v=>v.latex===letter&&(!v.deleted||used(v)))?.alias||letter;if(selected!==exclude)dlg.close(selected);else $('otherSymbol').setCustomValidity('Choose a different variable')}};
+    $('otherTarget').onsubmit=e=>{e.preventDefault();const letter=$('otherSymbol').value.trim();if(/^[A-Za-z]$/.test(letter)){const selected=m.find(v=>v.latex===letter&&(!v.deleted||used(v))&&(op==='solve'||!v.kind||v.kind==='scalar'))?.alias||letter;if(selected!==exclude)dlg.close(selected);else $('otherSymbol').setCustomValidity('Choose a different variable')}};
     dlg.addEventListener('close',()=>resolve(dlg.returnValue||null),{once:true});
     dlg.showModal();
   });
@@ -204,7 +238,16 @@ function installMacros(field){
   const macros={...field.macros,
     svdiffop:{def:'\\mathrm{d}',args:0,captureSelection:true,expand:true},
     svpartialop:{def:'\\partial',args:0,captureSelection:true,expand:true},
-    svfun:{def:'#1\\left(#2\\right)',args:2,captureSelection:true,expand:true}
+    svfun:{def:'#1\\left(#2\\right)',args:2,captureSelection:true,expand:true},
+    svtranspose:{def:'\\mathsf{T}',args:0,captureSelection:true,expand:true},
+    svadjoint:{def:'\\dagger',args:0,captureSelection:true,expand:true},
+    svtrace:{def:'\\operatorname{tr}',args:0,captureSelection:true,expand:true},
+    svkron:{def:'\\otimes',args:0,captureSelection:true,expand:true},
+    svrank:{def:'\\operatorname{rank}',args:0,captureSelection:true,expand:true},
+    svdiag:{def:'\\operatorname{diag}',args:0,captureSelection:true,expand:true},
+    svdiagof:{def:'\\operatorname{diagv}',args:0,captureSelection:true,expand:true},
+    svidentity:{def:'\\mathbf{I}_{#1}',args:1,captureSelection:true,expand:true},
+    svzero:{def:'\\mathbf{0}_{#1\\times #2}',args:2,captureSelection:true,expand:true}
   };
   for(const v of vars)macros[v.id]={def:v.latex,args:0,captureSelection:true,expand:true};
   field.macros=macros;
@@ -247,7 +290,15 @@ function atomize(latex){
   let out='',cursor=0;
   for(let i=0;i<ts.length;){
     // Already-atomic commands are left intact. Literal text/style arguments aren't searched internally.
-    if(/^\\(?:svvar[a-z]+|svdiffop|svpartialop|svfun)$/.test(ts[i].value)){i++;continue}
+    if(/^\\(?:svidentity|svzero)$/.test(ts[i].value)){
+      const count=ts[i].value==='\\svidentity'?1:2;
+      i++;
+      for(let arg=0;arg<count&&ts[i]?.value==='{';arg++){
+        i++;let depth=1;while(i<ts.length&&depth){if(ts[i].value==='{')depth++;if(ts[i].value==='}')depth--;i++}
+      }
+      continue;
+    }
+    if(/^\\(?:svvar[a-z]+|svdiffop|svpartialop|svfun|svtranspose|svadjoint|svtrace|svkron|svrank|svdiag|svdiagof)$/.test(ts[i].value)){i++;continue}
     let hit=null;
     for(const d of defs){
       let j=i,k=0;
@@ -316,7 +367,7 @@ for(const b of actions)b.onclick=async()=>{
     const source=active,raw=source?.value;
     if(!raw)throw Error('Enter an expression first.');
     const m=mapping(),op=b.dataset.op,latex=atomize(raw);
-    const request={op,latex,variables:m.map(v=>({id:v.id,alias:v.alias}))};
+    const request={op,latex,variables:m.map(v=>({id:v.id,alias:v.alias,kind:v.kind||'scalar',rows:v.rows,cols:v.cols}))};
     if(['solve','diff','integrate'].includes(op)){
       request.target=await chooseVariable(m,[latex],op);
       if(!request.target)return;
@@ -331,7 +382,7 @@ for(const b of actions)b.onclick=async()=>{
     if(!fields().includes(source)||source.value!==raw){status('Expression changed; calculation result discarded.');return}
     let after=source;
     for(const result of results)after=line(result,after);
-    status('Result inserted below · SymPy');
+    status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');
   }catch(e){status('Calculation failed: '+e.message)}
   finally{$('cancelCAS').hidden=true;setBusy(false)}
 };
