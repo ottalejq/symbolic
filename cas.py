@@ -909,9 +909,200 @@ def optimization_gradient(f,x,pr,ctx):
         raise InputError("An explicit gradient is not available for this objective.")
     return matrix_factor(sp.expand(grad)) if isinstance(grad,MatrixExpr) else grad
 
+def optimization_split(f,targets):
+    nonsmooth=(sp.Abs,NotebookNorm,sp.Min,sp.Max,sp.sign,sp.Piecewise,MatrixSoftThreshold)
+    smooth=[];rough=[]
+    for term in sp.Add.make_args(f):
+        (rough if any(a.has(x) for x in targets for a in term.atoms(*nonsmooth)) else smooth).append(term)
+    return sp.Add(*smooth),sp.Add(*rough)
+
+def analysis_label(text):
+    return r"\text{"+text+"}"
+
+def target_label(targets,pr):
+    return pr.doprint(targets[0]) if len(targets)==1 else r"\left("+", ".join(map(pr.doprint,targets))+r"\right)"
+
+def condition_lines(f,targets,constraints,maximize,ctx,pr):
+    objective=-f if maximize else f
+    g,h=optimization_split(objective,targets)
+    label=target_label(targets,pr)
+    def gradient_lines(v):
+        grad=[optimization_gradient(v,x,pr,ctx) for x in targets]
+        return grad[0] if len(grad)==1 else sp.ImmutableMatrix(grad)
+    def stationarity(v,rough,cone=False):
+        grad=gradient_lines(v)
+        z=pr.doprint(zero_like(targets[0])) if len(targets)==1 else r"\mathbf{0}"
+        parts=[] if is_zero(grad) else [pr.doprint(grad)]
+        if rough!=0:
+            # Positive scaling is legitimate; keep other expressions inside the formal subdifferential.
+            weight,body=rough.as_independent(*targets,as_Add=False)
+            if weight.is_nonnegative is not True:weight,body=sp.S.One,rough
+            parts.append(("" if weight==1 else pr.doprint(weight)+r"\cdot ")+r"\svsubgradop_{"+label+r"}\left("+pr.doprint(body)+r"\right)")
+        if cone:parts.append(r"N_{\mathcal{C}}\left("+label+r"\right)")
+        return z+(r"\in " if rough!=0 or cone else "=")+("+".join(parts) if parts else z)
+    if not constraints:
+        if h==0:return [pr.doprint(zero_like(x))+"="+pr.doprint(optimization_gradient(g,x,pr,ctx)) for x in targets]
+        return [stationarity(g,h),analysis_label("Formal convex subgradient condition; check convexity and sum rule.")]
+    condition_text=[pr.doprint(v)+("=" if eq else r"\le ")+"0" for v,eq in constraints]
+    lines=[r"\mathcal{C}=\left\{"+label+r"\;\middle|\;"+", ".join(condition_text)+r"\right\}",stationarity(g,h,True),
+           analysis_label("Normal cone form: convex feasible set and sum rule required.")]
+    if any(optimization_split(v,targets)[1]!=0 for v,_ in constraints):
+        return lines+[analysis_label("Explicit smooth-constraint KKT conditions unavailable.")]
+    used={str(x) for v in [objective,*[v for v,_ in constraints]] for x in v.free_symbols}
+    lag=g;rows=[]
+    for i,(v,equality) in enumerate(constraints,1):
+        while "mu_"+str(i) in used:i+=1
+        name="mu_"+str(i);used.add(name);mu=sp.Symbol(name,real=True)
+        lag+=mu*v;rows.append((mu,v,equality))
+    lines += [analysis_label("KKT: constraint qualification required."),stationarity(lag,h)]
+    for mu,v,equality in rows:
+        lines.append(pr.doprint(v)+("=" if equality else r"\le ")+"0")
+        if not equality:lines.extend([pr.doprint(mu)+r"\ge 0",pr.doprint(mu*v)+"=0"])
+    return lines
+
+def real_targets(value,targets):
+    return value.xreplace({x:sp.Dummy(real=True) for x in targets if isinstance(x,sp.Symbol)})
+
+def real_sign(value,targets,prop):
+    try:return getattr(sp.simplify(real_targets(value,targets)),prop) is True
+    except (ValueError,TypeError,NotImplementedError):return False
+
+def globally_smooth(f,targets):
+    # Polynomial/matrix-polynomial expressions and globally smooth elementary
+    # compositions. Reject potential decision-dependent singularities.
+    def dependent(v):return any(v.has(x) for x in targets)
+    for v in sp.preorder_traversal(f):
+        if not dependent(v):continue
+        if isinstance(v,(sp.Pow,sp.MatPow)):
+            base,power=v.args
+            if dependent(power) or dependent(base) and not (power.is_Integer and power.is_nonnegative):return False
+        elif isinstance(v,sp.Function) and not isinstance(v,(sp.sin,sp.cos,sp.exp,sp.sinh,sp.cosh,sp.tanh,sp.atan,Trace)):
+            return False
+    return True
+
+def convex_rough(h,targets):
+    if h==0:return True
+    for term in sp.Add.make_args(h):
+        c,body=term.as_independent(*targets,as_Add=False)
+        if c.is_nonnegative is not True:return False
+        if isinstance(body,(sp.Abs,NotebookNorm)):
+            arg=body.args[0]
+            if arg in targets:continue
+            if all(isinstance(x,sp.Symbol) for x in targets) and not isinstance(arg,MatrixExpr):
+                try:
+                    if sp.Poly(arg,*targets).total_degree()<=1:continue
+                except sp.PolynomialError:pass
+        return False
+    return True
+
+def psd_certificate(H,targets,strict=False):
+    if not isinstance(H,(MatrixExpr,sp.MatrixBase)):
+        return real_sign(H,targets,"is_positive" if strict else "is_nonnegative")
+    if isinstance(H,sp.MatrixBase):
+        try:return (H.is_positive_definite if strict else H.is_positive_semidefinite) is True
+        except (ValueError,TypeError,NotImplementedError):return False
+    if isinstance(H,Identity):return True
+    if isinstance(H,ZeroMatrix):return not strict
+    if isinstance(H,MatAdd):
+        return all(psd_certificate(a,targets) for a in H.args) and (not strict or any(psd_certificate(a,targets,True) for a in H.args))
+    if isinstance(H,MatMul):
+        c,factors=H.as_coeff_matrices()
+        if not real_sign(c,targets,"is_positive" if strict else "is_nonnegative"):return False
+        if len(factors)==1:return psd_certificate(factors[0],targets,strict)
+        if not strict and len(factors)==2 and (factors[0]==factors[1].T or factors[1]==factors[0].T):return True
+    return False
+
+def eigen_label(H,which,pr):
+    return r"\lambda_{\mathrm{"+which+r"}}\left("+pr.doprint(H)+r"\right)"
+
+def scalar_hessian_range(H,x):
+    # Only use a certified exact range on the full real line; never sample.
+    r=sp.Dummy(real=True)
+    v=sp.simplify(H.xreplace({x:r}))
+    if v.free_symbols-{r}:return None
+    try:
+        from sympy.calculus.util import function_range
+        result=function_range(v,r,sp.S.Reals)
+        if isinstance(result,(sp.Interval,sp.FiniteSet)) and result.is_empty is False:
+            return result.inf,result.sup
+    except (ValueError,TypeError,NotImplementedError,AttributeError):pass
+    return None
+
+def analytical_properties(f,targets,mode,ctx,pr):
+    g,h=optimization_split(f,targets)
+    label=target_label(targets,pr)
+    H=calculus_order(g,targets,2,ctx,pr)
+    H=ctx.refine(H)
+    lines=[]
+    if h!=0:
+        lines.extend([analysis_label("Smooth part g and nonsmooth part h"),r"g="+pr.doprint(g),r"h="+pr.doprint(h)])
+    lines.append(r"\svhessop_{"+label+r"}\left("+pr.doprint(g)+r"\right)="+pr.doprint(H))
+    scalar=not isinstance(H,(MatrixExpr,sp.MatrixBase))
+    constant=not any(H.has(x) for x in targets)
+    global_domain=globally_smooth(g,targets)
+    # A declared half-line is a different domain; global estimates remain
+    # valid when proved on the real line but do not claim exact constants there.
+    restricted=any((ctx.metadata.get(x,{}).get("assumptions",{}) or {}).get(flag) for x in targets for flag in ("nonnegative","nonpositive"))
+    bounds=None
+    if is_zero(H):bounds=(sp.S.Zero,sp.S.Zero)
+    elif isinstance(H,Identity):bounds=(sp.S.One,sp.S.One)
+    elif scalar and constant:bounds=(H,H)
+    elif scalar and len(targets)==1 and isinstance(targets[0],sp.Symbol) and global_domain and not restricted:
+        bounds=scalar_hessian_range(H,targets[0])
+    elif isinstance(H,sp.MatrixBase) and constant and H.rows<=4 and not H.free_symbols:
+        try:
+            vals=list(H.eigenvals())
+            if vals and all(v.is_real is True for v in vals):bounds=(sp.Min(*vals),sp.Max(*vals))
+        except (ValueError,TypeError,NotImplementedError):pass
+    if mode=="opt_curvature":
+        if not global_domain:
+            return lines+[analysis_label("Global curvature not established: check the objective domain.")]
+        psd=psd_certificate(H,targets) or bounds is not None and real_sign(bounds[0],targets,"is_nonnegative")
+        pd=(constant and psd_certificate(H,targets,True)) or bounds is not None and real_sign(bounds[0],targets,"is_positive")
+        rough_convex=convex_rough(h,targets)
+        if psd:
+            lines.append(pr.doprint(H)+(r"\ge 0" if scalar else r"\succeq 0"))
+            lines.append(analysis_label("Objective convex." if rough_convex else "Smooth part convex; nonsmooth part not certified."))
+        elif bounds is not None and real_sign(bounds[0],targets,"is_negative") and h==0 and not restricted:
+            lines.append(analysis_label("Objective not convex on the full real domain."))
+        else:lines.append(analysis_label("Convexity not established."))
+        if bounds is not None:
+            lo=bounds[0]
+            if lo!=sp.S.NegativeInfinity:
+                lines.append((pr.doprint(H)+r"\ge "+pr.doprint(lo)) if scalar and lo!=H else r"\underline{\lambda}="+pr.doprint(lo))
+            if pd and rough_convex:lines.append(r"\mu="+pr.doprint(lo));lines.append(analysis_label("Strong convexity certified (lower bound)."))
+            elif lo==0 and h==0 and not restricted:lines.append(analysis_label("No positive global strong-convexity constant."))
+            else:lines.append(analysis_label("Strong convexity not established."))
+        elif constant and not scalar:
+            lines.append(r"\underline{\lambda}="+eigen_label(H,"min",pr))
+            if pd and rough_convex:lines.append(analysis_label("Strong convexity certified; modulus is at least this eigenvalue."))
+            elif rough_convex:lines.append(analysis_label("Strong convexity follows if this eigenvalue is positive."))
+            else:lines.append(analysis_label("Strong convexity of the objective not established."))
+        else:lines.append(analysis_label("Strong convexity not established."))
+        return lines
+    if mode!="opt_smoothness":raise InputError("Unknown analytical property.")
+    if h!=0:lines.append(analysis_label("Lipschitz constant below is for the smooth part only."))
+    if not global_domain:return lines+[analysis_label("No global smoothness bound established: check the domain.")]
+    if bounds is not None:
+        lower,upper=bounds
+        if lower==-sp.oo or upper==sp.oo:
+            return lines+[analysis_label("No finite global gradient Lipschitz constant.")]
+        L=sp.Max(sp.Abs(lower),sp.Abs(upper))
+        lines.append("L="+pr.doprint(L))
+        return lines+[analysis_label("Global gradient Lipschitz constant." if not restricted else "Valid gradient Lipschitz bound on the declared domain.")]
+    if constant and not scalar:
+        # For a real symmetric constant Hessian, the operator norm is the
+        # maximum absolute extreme eigenvalue; PSD simplifies to lambda_max.
+        largest=eigen_label(H,"max",pr)
+        val=largest if psd_certificate(H,targets) else r"\max\left(\left|"+eigen_label(H,"min",pr)+r"\right|,\left|"+largest+r"\right|\right)"
+        return lines+["L="+val,analysis_label("Exact spectral expression; evaluate or bound the eigenvalue.")]
+    return lines+[analysis_label("No certified finite global gradient Lipschitz bound found.")]
+
 def optimization_lines(payload,ctx,pr):
     f,targets,constraints=optimization_problem(payload,ctx)
     mode=payload["op"]; maximize=payload.get("direction")=="max"
+    if mode=="opt_conditions":return condition_lines(f,targets,constraints,maximize,ctx,pr)
+    if mode in ("opt_curvature","opt_smoothness"):return analytical_properties(f,targets,mode,ctx,pr)
     if mode=="opt_prepare":
         symbols=set().union(f.free_symbols,*(g.free_symbols for g,_ in constraints))
         def info(x):

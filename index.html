@@ -126,15 +126,13 @@ function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.class
   Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),
   Calculus:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],
     ['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}'],['f(□)','\\svapply #?\\left(#?\\right)'],
+    ['∇','\\svgradop_{#?}\\left(#?\\right)','Gradient: variable, objective'],
+    ['∇²','\\svhessop_{#?}\\left(#?\\right)','Hessian: variable, objective'],
     [',',','],['<','<'],['>','>'],['≤','\\le'],['≥','\\ge'],['≠','\\ne']],
   Matrix:[['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],
     ['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']],
   Optimize:[['min','\\min\\left(#?,#?\\right)'],['max','\\max\\left(#?,#?\\right)'],['arg min','\\svargminop_{#?}\\left(#?\\right)'],['arg max','\\svargmaxop_{#?}\\left(#?\\right)'],
     ['‖·‖ₚ','\\left\\lVert#?\\right\\rVert_{#?}'],['|·|','\\left|#?\\right|'],['∂','\\svsubgradop_{#?}\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge'],
-    ['∇','\\svgradop_{#?}\\left(#?\\right)','Gradient: variable, objective'],
-    ['∇²','\\svhessop_{#?}\\left(#?\\right)','Hessian: variable, objective'],
-    ['prox','\\svproxop_{#?}\\left(#?,#?\\right)','Proximal: variable, weighted objective, input'],
-    ['sign','\\svsignop\\left(#?\\right)'],['S','\\svsoftop\\left(#?,#?\\right)','Soft threshold: input, nonnegative threshold'],
     ['∈','\\in '],['[a,b]','\\left[#?,#?\\right]'],['{…}','\\left\\{#?\\right\\}']]
 };
 let moreMode='Calculus';
@@ -863,27 +861,29 @@ function numericalValues(meta,iteration){
 }
 async function chooseOptimization(source,latex,checkSource){
   const parsed=optimizationNotation(latex);
-  const op=await chooseOperation('Optimize',[['opt_stationary','Stationary'],['opt_subgradient','Subgradient'],['opt_kkt','KKT'],['opt_numeric','Numerical']]);
+  const op=await chooseOperation('Optimize',[['opt_conditions','Optimality conditions'],['opt_curvature','Curvature'],['opt_smoothness','Smoothness'],['opt_numeric','Numerical']]);
   if(!op)return null;
-  const direction=parsed.direction||await chooseOperation('Objective',[['min','Minimize'],['max','Maximize']]);
+  const usesConstraints=['opt_conditions','opt_numeric'].includes(op);
+  const direction=parsed.direction||(!usesConstraints?'min':await chooseOperation('Objective',[['min','Minimize'],['max','Maximize']]));
   if(!direction)return null;
   const constraints=notebookEntries().filter(x=>x.f!==source&&relationLine(x.latex)&&!assignment(cleanNotation(x.latex))&&!missingReference(x.latex));
-  const choices=availableSymbols([parsed.latex,...(['opt_kkt','opt_numeric'].includes(op)?constraints.map(c=>c.latex):[])],false);
+  const choices=availableSymbols([parsed.latex,...(usesConstraints?constraints.map(c=>c.latex):[])],false);
+  const objectiveChoices=availableSymbols([parsed.latex],false);
   const setup=await deriveDialog('Optimization problem',body=>{
     let c;
     if(!parsed.targets){
       note(body,'Choose the decision variables. Other symbols are parameters.');
-      c=checklist(body,choices,()=>choices.length===1);
+      c=checklist(body,choices,x=>objectiveChoices.length===1&&x.name===objectiveChoices[0].name);
     }
     let rules;
-    if(['opt_kkt','opt_numeric'].includes(op)){
-      note(body,op==='opt_kkt'?'Choose equality or non-strict inequality constraints.':'Optional: choose constraint lines.');
+    if(usesConstraints){
+      note(body,'Optional: choose equality or non-strict inequality constraint lines.');
       rules=checklist(body,constraints);
     }
     return ()=>{
       const targets=parsed.targets||c.read().map(x=>x.name);
       const selected=rules?.read().map(x=>x.latex)||[];
-      if(!targets.length||op==='opt_kkt'&&!selected.length)return undefined;
+      if(!targets.length)return undefined;
       return {targets,constraints:selected};
     };
   },'Continue');
@@ -1022,7 +1022,7 @@ for(const b of actions)b.onclick=async()=>{
       optimization=await chooseOptimization(source,latex,checkSource);if(!optimization)return;
       op=optimization.op;
     }else if(primary==='rewrite'){
-      const choice=await chooseOperation('Rewrite',[['transform','Apply rules'],['manage','Manage rules'],...(tokens(latex)[0]?.value==='\\svproxop'?[['prox_definition','Expand proximal definition']]:[])]);
+      const choice=await chooseOperation('Rewrite',[['transform','Apply rules'],['manage','Manage rules']]);
       if(!choice)return;
       if(choice==='manage'){await manageRules();return}
       op=choice;
@@ -1063,9 +1063,8 @@ for(const b of actions)b.onclick=async()=>{
     for(const result of results)after=line(result,after);
     if(op==='iterate')status('Iteration result inserted · no automatic convergence guarantee.');
     else if(op==='opt_numeric')status('Numerical candidate inserted · local solver; global optimality not guaranteed.');
-    else if(op==='opt_kkt')status('KKT conditions inserted · require constraint qualification; sufficiency needs further assumptions.');
-    else if(op==='opt_subgradient')status('Formal subgradient stationarity inserted · convexity and subgradient rules require justification.');
-    else if(op==='opt_stationary')status('Stationary conditions inserted · not a proof of optimality.');
+    else if(op==='opt_conditions')status('Optimality conditions inserted · check convexity, regularity and constraint qualification.');
+    else if(['opt_curvature','opt_smoothness'].includes(op))status('Analytical properties of the objective inserted · unproven properties are marked.');
     else if(op==='total_diff')status('First-order total differential inserted · ordinary calculus, not Itô.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
     else if(op==='diff'&&m.some(v=>v.alias===request.target&&v.kind!=='scalar')&&results.some(r=>r.includes('\\svdiffop')))status('Directional differential inserted · action on the selected variable’s differential.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
     else status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');
