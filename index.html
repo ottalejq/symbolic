@@ -1,6 +1,15 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f6f7fa"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script><style>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#141821"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script><style>
 *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#172033;background:#f6f7fa;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #ddd}h1{font-size:20px;margin:0 auto 0 4px}button,input{font:inherit}button{border:1px solid #dce0e7;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#243d75;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #edf0f5;padding:12px 0}article.active{border-left:3px solid #4169ae;padding-left:6px}article span{color:#8790a0;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#e4edff}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#e8eef9;border-color:#d6e0f2;color:#243d75}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#596579;padding:4px 10px;min-height:22px}dialog{border:1px solid #ddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#17203355}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #dce0e7;border-radius:10px;padding:6px;margin:8px 0;background:#f6f7fa}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#e8eef9;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#a52a30;margin:6px 0}.primary{background:#243d75;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#e8eef9;border:1px solid #d6e0f2;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#e8eef9}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#596579;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
-</style><header><h1>Symbolic</h1><button id="manage">Variables</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="keys" id="keys"></div></div></footer><dialog id="variables">
+
+:root{color-scheme:dark;--bg:#141821;--paper:#1a202b;--text:#edf1fa;--muted:#a9b5c8;--line:#343e50;--key:#252e3d;--accent:#6688d0;--active:#354b75;--variable:#273957;--variable-text:#dbe8ff;--selected:#222e42;--error:#ff9e9e;--highlight:#385377}
+:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fa;--paper:#fff;--text:#172033;--muted:#596579;--line:#dce0e7;--key:#fff;--accent:#4169ae;--active:#243d75;--variable:#e8eef9;--variable-text:#243d75;--selected:#f5f8fe;--error:#a52a30;--highlight:#e4edff}
+body{background:var(--bg);color:var(--text)}header,footer{border-color:var(--line)}main{background:var(--paper);min-height:0}article{border-color:var(--line)}article.active{border-left-color:var(--accent);background:var(--selected)}article span,#status,.section-label{color:var(--muted)}
+button,input{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:#fff;border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.variable-keys button,.modifier-grid button,.target-grid button,.variable-library .saved-symbol{background:var(--variable);border-color:var(--line);color:var(--variable-text)}
+math-field{color:inherit;background:transparent;--caret-color:var(--accent);--selection-background-color:var(--highlight);--selection-color:var(--text);--contains-highlight-background-color:var(--highlight)}
+.math-preview{--caret-color:transparent}.composer{background:var(--bg);border-color:var(--line)}dialog{background:var(--paper);color:var(--text);border-color:var(--line)}dialog::backdrop{background:#0008}.dialog-error{color:var(--error)}
+.variable-library .saved-symbol{gap:4px;padding:2px 3px 2px 8px}.delete-variable{min-width:30px;min-height:30px;padding:2px 6px;border:0;background:transparent;color:var(--error);font-size:20px;line-height:1}.theme-toggle{min-width:36px;padding:5px;font-size:19px}
+</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="manage">Variables</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="keys" id="keys"></div></div></footer><dialog id="variables">
   <div class="dialog-head"><h2>Variables</h2><button type="button" id="closevars">Done</button></div>
   <div class="section-label">Saved variables</div><div class="variable-library" id="varlist"></div>
   <div class="section-label">New variable</div>
@@ -17,7 +26,21 @@
   <div class="target-grid" id="targetKeys"></div>
   <form id="otherTarget" class="target-other"><input id="otherSymbol" type="text" autocapitalize="off" autocomplete="off" maxlength="1" pattern="[A-Za-z]" required placeholder="Other letter" aria-label="Other single-letter variable"><button>Use</button></form>
 </dialog><script>
-window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=saved.vars||[{name:'sigma_max',latex:'\\sigma_{\\mathrm{max}}'},{name:'F_axial',latex:'F_{\\mathrm{axial}}'},{name:'A_cross',latex:'A_{\\mathrm{cross}}'},{name:'x',latex:'x'},{name:'y',latex:'y'}],active=null,mode='Symbolic';const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);f.value=value;f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s);save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['∂','\\partial'],['lim','\\lim_{#?}'],['e','e']]};function render(){
+window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=saved.vars||[{name:'sigma_max',latex:'\\sigma_{\\mathrm{max}}'},{name:'F_axial',latex:'F_{\\mathrm{axial}}'},{name:'A_cross',latex:'A_{\\mathrm{cross}}'},{name:'x',latex:'x'},{name:'y',latex:'y'}],active=null,mode='Symbolic';
+// Keep one recovery copy before migrating older untagged notebook data.
+try{if(Array.isArray(saved.vars)&&saved.vars.some(v=>!v.id)&&!localStorage.getItem('symbolic-v1-pre-atomic'))localStorage.setItem('symbolic-v1-pre-atomic',JSON.stringify(saved))}catch{}
+vars=vars.map((v,i)=>({...v,id:v.id||variableId(i)}));
+let theme=saved.theme==='light'?'light':'dark';
+function applyTheme(){
+  document.documentElement.dataset.theme=theme;
+  $('theme').textContent=theme==='dark'?'☀':'☾';
+  $('theme').title=theme==='dark'?'Switch to light mode':'Switch to dark mode';
+  $('theme').setAttribute('aria-label',$('theme').title);
+  document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#141821':'#f6f7fa';
+}
+$('theme').onpointerdown=e=>e.preventDefault();$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';applyTheme();save()};
+applyTheme();
+const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['∂','\\partial'],['lim','\\lim_{#?}'],['e','e']]};function render(){
   const tabs=$('tabs'),variableKeys=$('variableKeys'),keys=$('keys');
   tabs.replaceChildren();
   for(const [t,label] of [['Symbolic','Symbolic'],['Numbers','123'],['Advanced','Advanced']]){
@@ -35,8 +58,8 @@ window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getEle
   variableKeys.replaceChildren();
   variableKeys.hidden=mode!=='Symbolic';
   if(mode==='Symbolic'){
-    for(const v of vars){
-      const b=mathButton(v.latex,()=>insert(v.latex));
+    for(const v of vars.filter(v=>!v.deleted)){
+      const b=mathButton(v.latex,()=>insert(macro(v)));
       variableKeys.append(b);
     }
     variableKeys.scrollLeft=scroll;
@@ -56,9 +79,17 @@ function mathButton(latex,action){
 }
 function varlist(){
   $('varlist').replaceChildren();
-  for(const v of vars){
+  for(const v of vars.filter(v=>!v.deleted)){
     const s=document.createElement('span');s.className='saved-symbol';
-    s.append(mathPreview(v.latex));$('varlist').append(s);
+    s.append(mathPreview(v.latex));
+    const b=document.createElement('button');b.type='button';b.className='delete-variable';
+    b.textContent='×';b.setAttribute('aria-label','Remove variable '+v.latex);
+    b.title='Remove variable from library';
+    b.onclick=()=>{
+      v.deleted=true;varlist();render();save();
+      $('varError').textContent='Variable removed from keyboard. Existing equations are unchanged.';
+    };
+    s.append(b);$('varlist').append(s);
   }
 }
 const editor=$('varEditor');
@@ -126,10 +157,19 @@ function saveVariable(){
   if(!canonical||/\\placeholder|\\square|\\error/.test(latex)||/\{\s*\}/.test(latex)){
     error.textContent='Complete the variable notation first.';return;
   }
-  if(vars.some(v=>normalized(v.latex)===canonical)){
+  if(!isVariableNotation(latex)){
+    error.textContent='Use a symbolic name, not a number or a complete expression.';return;
+  }
+  const existing=vars.find(v=>normalized(v.latex)===canonical);
+  if(existing&&!existing.deleted){
     error.textContent='This variable already exists.';return;
   }
-  vars.push({latex});editor.value='';error.textContent='';
+  if(existing)existing.deleted=false;
+  else{
+    vars.push({id:variableId(vars.length),latex});
+    for(const f of fields())installMacros(f);
+  }
+  editor.value='';error.textContent='';
   varlist();render();save();editor.focus();
 }
 $('manage').onclick=()=>{varlist();$('varError').textContent='';$('variables').showModal();editor.focus()};
@@ -141,33 +181,113 @@ function chooseVariable(m,expressions,op){
   return new Promise(resolve=>{
     keys.replaceChildren();$('otherSymbol').value='';
     $('targetTitle').textContent={solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to'}[op];
-    const used=v=>expressions.some(s=>s.includes(v.id));
-    const ordered=[...m].sort((a,b)=>Number(used(b))-Number(used(a)));
-    for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.id)));
+    const used=v=>expressions.some(s=>s.includes(v.alias));
+    const ordered=m.filter(v=>!v.deleted||used(v)).sort((a,b)=>Number(used(b))-Number(used(a)));
+    for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.alias)));
     dlg.returnValue='';
     $('cancelTarget').onclick=()=>dlg.close('');
-    $('otherTarget').onsubmit=e=>{e.preventDefault();const letter=$('otherSymbol').value.trim();if(/^[A-Za-z]$/.test(letter))dlg.close(m.find(v=>v.latex===letter)?.id||letter)};
+    $('otherTarget').onsubmit=e=>{e.preventDefault();const letter=$('otherSymbol').value.trim();if(/^[A-Za-z]$/.test(letter))dlg.close(m.find(v=>v.latex===letter&&!v.deleted)?.alias||letter)};
     dlg.addEventListener('close',()=>resolve(dlg.returnValue||null),{once:true});
     dlg.showModal();
   });
 }
-// Replace registered notation with unique alphabetic CAS identifiers before parsing.
-function normalized(s){return s.replace(/\\left\b|\\right\b/g,'').replace(/(\\[A-Za-z]+)\s+(?=[A-Za-z])/g,'$1\u0001').replace(/\s/g,'').replace(/\u0001/g,' ')}
-function mapping(){return vars.map((v,i)=>({...v,id:'zzsymbol'+i+'zz',latex:normalized(v.latex)})).sort((a,b)=>b.latex.length-a.latex.length)}
-function toCAS(s,m){
-  s=normalized(s);
-  // Match each registered notation once; never rewrite generated identifiers.
-  const entries=m.filter(v=>v.latex);
-  if(entries.length){
-    const escapeRegex=value=>value.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
-    const parts=entries.map(v=>{
-      const token=v.latex;
-      const before=/^[A-Za-z]/.test(token)?'(?<![A-Za-z\\\\])':'';
-      const after=/[A-Za-z]$/.test(token)?'(?![A-Za-z])':'';
-      return before+escapeRegex(token)+after;
-    });
-    const aliases=new Map(entries.map(v=>[v.latex,v.id]));
-    s=s.replace(new RegExp(parts.join('|'),'g'),token=>aliases.get(token));
+// A stable, private MathLive macro is an atomic symbol with arbitrary rendered notation.
+// Retired definitions stay available to old notebook lines, but disappear from the keyboard.
+function variableId(index){
+  let suffix='';
+  for(let n=index+1;n>0;n=Math.floor((n-1)/26))suffix=String.fromCharCode(97+(n-1)%26)+suffix;
+  return 'svvar'+suffix;
+}
+function macro(v){return '\\'+v.id}
+function alias(v){return 'zz'+v.id}
+function installMacros(field){
+  const macros={...field.macros};
+  for(const v of vars)macros[v.id]={def:v.latex,args:0,captureSelection:true,expand:true};
+  field.macros=macros;
+}
+function normalized(s){return tokenValues(s).join('\u0000')}
+function tokens(s){
+  const out=[];
+  for(const m of s.matchAll(/\\[A-Za-z]+|\\[^A-Za-z]|[^\s]/g))out.push({value:m[0],start:m.index,end:m.index+m[0].length});
+  return out;
+}
+function mapping(){return vars.map(v=>({...v,alias:alias(v)}))}
+const literalCommands=new Set(['\\text','\\operatorname','\\mathrm','\\mathbf','\\mathsf','\\mathtt','\\mathcal','\\mathbb','\\mathfrak','\\begin','\\end']);
+// Match old LaTeX using complete tokens, longest first, with optional single-token script braces.
+function tokenValues(s){
+  const a=tokens(s).map(t=>t.value),out=[];
+  for(let i=0;i<a.length;i++){
+    if((a[i]==='_'||a[i]==='^')&&a[i+1]==='{'&&a[i+3]==='}'&&a[i+2]!=='{'){
+      out.push(a[i],a[i+2]);i+=3;
+    }else out.push(a[i]);
   }
-  return nerdamer.convertFromLaTeX(s).toString();
-}function fromCAS(s,m){let latex=nerdamer(s).toTeX();for(const v of m)latex=latex.split(v.id).join(v.latex);return latex}document.querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{try{if(!window.nerdamer)throw Error('Symbolic engine not loaded');let m=mapping(),op=b.dataset.op,raw=active.value;if(!raw)throw Error('Enter an expression first');let sides=raw.split('=');if(sides.length>2)throw Error('Use one equality per line');let expr=sides.map(s=>toCAS(s,m)),result;if(['solve','diff','integrate'].includes(op)){let v=await chooseVariable(m,expr,op);if(v===null)return;if(op==='solve'){result=fromCAS('solve(('+expr[0]+')-('+ (expr[1]||'0')+'),'+v+')',m)}else{if(expr.length>1)throw Error('Select an expression without an equals sign');result=fromCAS(op+'('+expr[0]+','+v+')',m)}}else{result=expr.map(s=>fromCAS(op+'('+s+')',m)).join('=')}line(result,active);status('Result inserted below')}catch(e){status('Calculation failed: '+e.message)}});(saved.lines?.length?saved.lines:['']).forEach(s=>line(s,null,false));render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
+  return out;
+}
+function isVariableNotation(latex){
+  const ts=tokens(latex).map(t=>t.value);
+  if(!ts.length||!(/^[A-Za-z]$/.test(ts[0])||/^\\[A-Za-z]+$/.test(ts[0])))return false;
+  const operators=new Set(['+','-','=','<','>','/','*',',',';',':','(',')','[',']','\\cdot','\\times','\\div','\\frac','\\sqrt','\\sum','\\int','\\sin','\\cos','\\ln','\\log','\\ast','\\pm','\\neq','\\le','\\ge']);
+  let depth=0;
+  for(let i=0;i<ts.length;i++){
+    const t=ts[i];
+    if(t==='{')depth++;
+    else if(t==='}')depth--;
+    else if(!depth&&(t==='_'||t==='^')&&ts[i+1]!=='{')i++;
+    else if(!depth&&operators.has(t))return false;
+  }
+  return depth===0;
+}
+function atomize(latex){
+  const ts=tokens(latex);
+  const defs=vars.filter(v=>isVariableNotation(v.latex)).map(v=>({v,pattern:tokenValues(v.latex)})).filter(d=>d.pattern.length).sort((a,b)=>b.pattern.length-a.pattern.length);
+  let out='',cursor=0;
+  for(let i=0;i<ts.length;){
+    // Already-atomic commands are left intact. Literal text/style arguments aren't searched internally.
+    if(/^\\svvar[a-z]+$/.test(ts[i].value)){i++;continue}
+    let hit=null;
+    for(const d of defs){
+      let j=i,k=0;
+      while(j<ts.length&&k<d.pattern.length){
+        if((ts[j].value==='_'||ts[j].value==='^')&&ts[j+1]?.value==='{'&&ts[j+3]?.value==='}'&&d.pattern[k]===ts[j].value&&d.pattern[k+1]===ts[j+2].value){
+          j+=4;k+=2;continue;
+        }
+        if(ts[j].value!==d.pattern[k])break;
+        j++;k++;
+      }
+      if(k===d.pattern.length){hit={v:d.v,j};break}
+    }
+    if(hit){
+      out+=latex.slice(cursor,ts[i].start)+macro(hit.v)+' ';
+      cursor=ts[hit.j-1].end;i=hit.j;continue;
+    }
+    if(literalCommands.has(ts[i].value)&&ts[i+1]?.value==='{'){
+      i+=2;let depth=1;
+      while(i<ts.length&&depth){if(ts[i].value==='{')depth++;if(ts[i].value==='}')depth--;i++}
+    }else i++;
+  }
+  return out+latex.slice(cursor);
+}
+function toCAS(s,m){
+  const aliases=new Map(m.map(v=>[v.id,v.alias]));
+  // Parentheses keep adjacent variables and coefficients separate even without explicit multiplication.
+  const source=atomize(s).replace(/\\(svvar[a-z]+)(?![A-Za-z])/g,(_,id)=>{
+    if(!aliases.has(id))throw Error('Missing variable definition');
+    return '('+aliases.get(id)+')';
+  }).replace(/\\left\b|\\right\b/g,'');
+  return nerdamer.convertFromLaTeX(source).toString();
+}
+function renderCAS(latex,m){
+  const ids=new Map(m.map(v=>[v.alias,v.id]));
+  return latex.replace(/\bzzsvvar[a-z]+\b/g,token=>ids.has(token)?'\\'+ids.get(token)+' ':token);
+}
+function fromCAS(s,m){return renderCAS(nerdamer(s).toTeX(),m)}
+function solveEquation(left,right,target,m){
+  const equation=nerdamer('('+left+')-('+right+')');
+  if(!equation.variables().includes(target))throw Error('Selected variable does not occur in the equation after simplification');
+  const solutions=equation.solveFor(target);
+  if(!solutions.length)throw Error('No solution found');
+  const variable=m.find(v=>v.alias===target),label=variable?macro(variable):target;
+  const values=solutions.map(s=>renderCAS(s.toTeX(),m));
+  return values.length===1?label+'='+values[0]:label+'\\in\\left\\{'+values.join(',\\;')+'\\right\\}';
+}
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{try{if(!window.nerdamer)throw Error('Symbolic engine not loaded');let m=mapping(),op=b.dataset.op,raw=active.value;if(!raw)throw Error('Enter an expression first');let sides=raw.split('=');if(sides.length>2)throw Error('Use one equality per line');let expr=sides.map(s=>toCAS(s,m)),result;if(['solve','diff','integrate'].includes(op)){let v=await chooseVariable(m,expr,op);if(v===null)return;if(op==='solve'){result=solveEquation(expr[0],expr[1]||'0',v,m)}else{if(expr.length>1)throw Error('Select an expression without an equals sign');result=fromCAS(op+'('+expr[0]+','+v+')',m)}}else{result=expr.map(s=>fromCAS(op+'('+s+')',m)).join('=')}line(result,active);status('Result inserted below')}catch(e){status('Calculation failed: '+e.message)}});(saved.lines?.length?saved.lines:['']).forEach(s=>line(s,null,false));render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
