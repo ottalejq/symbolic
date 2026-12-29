@@ -32,7 +32,7 @@ def variable_object(v):
         return MatrixSymbol(v["alias"],dimension(v.get("rows","n")),sp.S.One if kind=="vector" else dimension(v.get("cols","n")))
     return sp.Symbol(v["alias"])
 
-class Differential(sp.Function):
+class FormalDifferential(sp.Function):
     nargs=2
 
 class MatrixRank(sp.Function):
@@ -140,7 +140,7 @@ class Parser:
             n=sp.S.One
             if self.peek()=="^": self.take();n=self.exponent()
             if not n.is_Integer or n<1: raise InputError("Derivative order must be a positive integer.")
-            return Differential(self.factor(),n)
+            return FormalDifferential(self.factor(),n)
         if t in (r"\frac",r"\dfrac",r"\tfrac"):
             return self.divide(self.arg(),self.arg())
         if t==r"\sqrt":
@@ -166,12 +166,18 @@ class Parser:
             value=self.atom() if self.peek() in ("{","(","[") else self.factor()
             if not isinstance(value,MatrixExpr) or value.rows!=value.cols:raise InputError("Determinant and trace require a square matrix.")
             return Determinant(value).doit() if t==r"\det" else Trace(value).doit()
-        if t==r"\svfun":
-            # Explicit, round-trippable symbolic function application.
-            self.expect("{"); name=self.take(); self.expect("}")
+        if t in (r"\svfun",r"\operatorname",r"\svapply"):
+            # Explicit function notation, distinct from implicit multiplication.
+            if t==r"\svapply":name=self.take()
+            else:self.expect("{"); name=self.take(); self.expect("}")
             symbol=self.ctx.by_command.get(name,sp.Symbol(name))
-            arg=self.arg()
-            return sp.Function(symbol.name)(arg)
+            if isinstance(symbol, MatrixExpr):raise InputError("Function calls currently require scalar functions.")
+            if name not in self.ctx.by_command and not re.fullmatch(r"[A-Za-z]",name) and name not in TRAITS:raise InputError("Choose a saved variable as the function name.")
+            start,end=("{","}") if t==r"\svfun" else ("(",")")
+            self.expect(start); args=[self.expr()]
+            while self.peek()==",":self.take();args.append(self.expr())
+            self.expect(end)
+            return sp.Function(symbol.name.lstrip("\\"))(*args)
         if t in FUNCTIONS:
             fun=FUNCTIONS[t]
             power=None
@@ -203,7 +209,7 @@ class Parser:
         return self.ctx.value(v)
     def divide(self,a,b):
         if isinstance(b,MatrixExpr):raise InputError("Matrix division is ambiguous. Use inverse and multiply on the correct side.")
-        if isinstance(a,Differential) and isinstance(b,Differential):
+        if isinstance(a,FormalDifferential) and isinstance(b,FormalDifferential):
             expr,order=a.args; var,border=b.args
             if border!=1: raise InputError("Use d^n y / d x^n for higher derivatives.")
             if order!=1:
@@ -275,15 +281,18 @@ class NotebookPrinter(LatexPrinter):
         value=r"\svrank\left("+self._print(expr.args[0])+r"\right)"
         return value if exp is None else value+"^{"+str(exp)+"}"
     def _print_Function(self,expr,exp=None):
-        if isinstance(expr,AppliedUndef) and len(expr.args)==1:
+        if isinstance(expr,AppliedUndef):
             name=expr.func.__name__
-            label=self.ctx.names.get(sp.Symbol(name),name)
-            call=r"\svfun{"+label+"}{"+self._print(expr.args[0])+"}"
+            label=self._print(sp.Symbol(name))
+            call=r"\svapply "+label+r"\left("+", ".join(self._print(a) for a in expr.args)+r"\right)"
             return call if exp is None else "{"+call+"}^{"+str(exp)+"}"
-        if isinstance(expr,Differential):
-            a,n=expr.args
-            return r"\svdiffop "+("" if n==1 else "^{"+self._print(n)+"}")+self._print(a)
         return super()._print_Function(expr,exp)
+    def _print_FormalDifferential(self,expr,exp=None):
+        a,n=expr.args
+        body=self._print(a)
+        if not isinstance(a,(sp.Symbol,AppliedUndef)):body=r"\left("+body+r"\right)"
+        out=r"\svdiffop "+("" if n==1 else "^{"+self._print(n)+"}")+body
+        return out if exp is None else r"\left("+out+r"\right)^{"+str(exp)+"}"
     def _print_Derivative(self,expr):
         if len(expr.variable_count)==1:
             x,n=expr.variable_count[0]
@@ -297,7 +306,7 @@ class NotebookPrinter(LatexPrinter):
         return body if exp is None else "{"+body+"}^{"+str(exp)+"}"
 
 def differential_equation(expr,ctx):
-    ds=expr.atoms(Differential)
+    ds=expr.atoms(FormalDifferential)
     if not ds:return expr
     if not ctx.function:raise InputError("Choose dependent and independent variables with Solve ODE.")
     y=ctx.function(ctx.independent);x=ctx.independent
@@ -305,7 +314,7 @@ def differential_equation(expr,ctx):
     for d in ds:
         if d.args==(y,1):replacements[d]=sp.Derivative(y,x)
         elif d.args==(x,1):replacements[d]=sp.S.One
-        else:raise InputError("Differential forms must contain only first-order dx and dy.")
+        else:raise InputError("FormalDifferential forms must contain only first-order dx and dy.")
     # Only homogeneous linear differential forms M dx + N dy = 0 are valid here.
     dummy={d:sp.Dummy() for d in ds}
     try:
@@ -393,21 +402,136 @@ def matrix_factor(expr):
         return MatMul(rest,outer).doit()
     return expr
 
-def calculate(payload):
-    op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
+
+RELATIONS={"=":sp.Eq,"<":sp.Lt,">":sp.Gt,r"\le":sp.Le,r"\leq":sp.Le,r"\ge":sp.Ge,r"\geq":sp.Ge,r"\ne":sp.Ne,r"\neq":sp.Ne}
+def parse_relation(raw,ctx):
     if len(raw)>12000:raise InputError("Expression is too long.")
-    ctx=Context(defs,payload.get("dependent") if op=="ode" else None,payload.get("independent") if op=="ode" else None)
-    pr=NotebookPrinter(ctx)
-    # Split only top-level equalities, not e.g. a summation index i=1.
     depth=0; positions=[]
     for match in TOKEN.finditer(raw):
         token=match[0]
         if token in ("{","(","["):depth+=1
         elif token in ("}",")","]"):depth-=1
-        elif token=="=" and depth==0:positions.append(match.start())
-    if len(positions)>1:raise InputError("Use one equality per line.")
-    expressions=[raw] if not positions else [raw[:positions[0]],raw[positions[0]+1:]]
-    sides=[Parser(side,ctx).parse() for side in expressions]
+        elif token in RELATIONS and depth==0:positions.append(match)
+    if len(positions)>1:raise InputError("Use one relation per line.")
+    if not positions:return [Parser(raw,ctx).parse()],""
+    m=positions[0]
+    return [Parser(raw[:m.start()],ctx).parse(),Parser(raw[m.end():],ctx).parse()],m[0]
+
+def compile_rule(rule,ctx):
+    sides,relation=parse_relation(rule["latex"],ctx)
+    if not relation:raise InputError("A rule needs an equality or inequality.")
+    lhs,rhs=sides
+    if isinstance(lhs,MatrixExpr)!=isinstance(rhs,MatrixExpr) or isinstance(lhs,MatrixExpr) and lhs.shape!=rhs.shape:
+        raise InputError("Both sides of a rule must have the same shape.")
+    wilds={}
+    for name in rule.get("patterns",[]):
+        sym=ctx.symbol(name)
+        if not isinstance(sym,sp.Symbol) or not lhs.has(sym):raise InputError("Each placeholder must be a scalar symbol on the left side.")
+        wilds[sym]=sp.Wild("rule_"+name)
+    if wilds and lhs in wilds:raise InputError("A wildcard alone would match every expression. Use a structured left side.")
+    condition=None
+    if rule.get("condition"):
+        cs,rel=parse_relation(rule["condition"],ctx)
+        if not rel:raise InputError("A condition must be an equality or inequality.")
+        condition=RELATIONS[rel](*cs,evaluate=False).xreplace(wilds)
+    return lhs.xreplace(wilds),rhs.xreplace(wilds),relation,condition,tuple(wilds.values())
+
+def rewrite(expr,compiled,top_only=False):
+    lhs,rhs,rel,condition,wilds=compiled
+    if expr.has(sp.Integral,sp.Sum) and not top_only:
+        raise InputError("Rewrite bound expressions separately to avoid variable capture.")
+    hits=0;blocked=False
+    def replacement(node):
+        nonlocal hits,blocked
+        if not wilds:
+            if node!=lhs:return None
+            bindings={}
+        else:
+            # Restrict algebraic matching to nodes with the same outer operator
+            # and arity; avoid matching sums/products through neutral elements.
+            if node.func!=lhs.func or len(node.args)!=len(lhs.args):return None
+            bindings=node.match(lhs)
+            if bindings is None or any(w not in bindings for w in wilds):return None
+            if lhs.xreplace(bindings)!=node:return None
+        if condition is not None and sp.simplify(condition.xreplace(bindings)) is not sp.S.true:
+            blocked=True;return None
+        result=rhs.xreplace(bindings)
+        if isinstance(node,MatrixExpr)!=isinstance(result,MatrixExpr) or isinstance(node,MatrixExpr) and node.shape!=result.shape:
+            raise InputError("Rewrite would change matrix shape.")
+        if result==node:return None
+        hits+=1
+        return result
+    if not wilds and condition is None and not top_only:
+        # Exact substitution also handles factors of larger canonical products.
+        result=expr.subs(lhs,rhs)
+        return result,int(result!=expr),False
+    def visit(node):
+        result=replacement(node)
+        if result is not None:return result
+        if top_only or not node.args:return node
+        args=tuple(visit(a) for a in node.args)
+        return node if args==node.args else node.func(*args)
+    result=visit(expr)
+    return result,hits,blocked
+
+def derivation(op,payload,ctx,pr,sides,relation):
+    def print_sides(values,rel=relation):
+        return (" "+rel+" ").join(pr.doprint(s) for s in values)
+    if op=="validate_rule":
+        compile_rule(payload["rule"],ctx)
+        return []
+    if op in ("substitute","transform"):
+        rules=payload.get("rules",[])
+        if not rules:raise InputError("Choose a saved rule.")
+        changed=0
+        for rule in rules:
+            compiled=compile_rule(rule,ctx)
+            _,_,rel,_,_=compiled
+            if rel!="=":
+                if op!="transform" or len(rules)!=1 or relation:raise InputError("An inequality rule can only transform a whole expression, not a subexpression or equation.")
+                result,hits,blocked=rewrite(sides[0],compiled,True)
+                if blocked:raise InputError("The rule's condition could not be established.")
+                if not hits:raise InputError("The inequality rule did not match the whole expression.")
+                return [print_sides([sides[0],result],rel)]
+            new=[]
+            for side in sides:
+                result,hits,blocked=rewrite(side,compiled)
+                if blocked:raise InputError("The rule's condition could not be established.")
+                changed+=hits;new.append(result)
+            sides=new
+        if not changed:raise InputError("No matching expression found for the selected rules.")
+        return [print_sides(sides)]
+    if op=="collect":
+        target=Parser(payload["collect"],ctx).parse()
+        if target.is_number or isinstance(target,MatrixExpr):raise InputError("Collect requires a scalar symbolic term.")
+        if any(isinstance(v,MatrixExpr) for v in sides):raise InputError("Collect currently supports scalar expressions.")
+        return [print_sides([sp.collect(sp.expand(v),target,exact=True) for v in sides])]
+    if op=="system":
+        equations=[]
+        for raw in payload.get("equations",[]):
+            values,rel=parse_relation(raw,ctx)
+            if rel!="=" or any(isinstance(v,MatrixExpr) for v in values):raise InputError("Select scalar equations with an equals sign.")
+            equations.append(values[0]-values[1])
+        targets=[ctx.symbol(name) for name in payload.get("targets",[])]
+        if not equations or not targets or any(not isinstance(x,sp.Symbol) for x in targets):raise InputError("Select equations and scalar unknowns.")
+        if any(not any(eq.has(x) for eq in equations) for x in targets):raise InputError("Each unknown must appear in the system.")
+        solutions=sp.solve(equations,targets,dict=True)
+        if not solutions:raise InputError("No explicit algebraic system solution found.")
+        if len(solutions)!=1:raise InputError("Multiple solution branches found; solve individual equations to inspect branches.")
+        sol=solutions[0]
+        if not all(x in sol for x in targets):raise InputError("Underdetermined system; not all selected unknowns can be isolated.")
+        return [pr.doprint(sp.Eq(x,sol[x],evaluate=False)) for x in targets]
+    raise InputError("Unknown derivation operation.")
+
+def calculate(payload):
+    op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
+    if len(raw)>12000:raise InputError("Expression is too long.")
+    ctx=Context(defs,payload.get("dependent") if op=="ode" else None,payload.get("independent") if op=="ode" else None)
+    pr=NotebookPrinter(ctx)
+    sides,relation=parse_relation(raw,ctx)
+    if op in ("validate_rule","substitute","transform","collect","system"):
+        return derivation(op,payload,ctx,pr,sides,relation)
+    if relation not in ("","="):raise InputError("Use Transform for inequality rules.")
     if op=="ode":
         if ctx.function is None:raise InputError("Choose dependent and independent variables.")
         y=ctx.function(ctx.independent)
@@ -415,7 +539,7 @@ def calculate(payload):
         if not eq.has(sp.Derivative):raise InputError("Enter a differential equation using a derivative or d notation.")
         sol=sp.dsolve(eq,y)
         return [pr.doprint(explicit_value_equation(s,y)) for s in (sol if isinstance(sol,list) else [sol])]
-    if any(v.has(Differential) for v in sides):raise InputError("Use Solve ODE for differential forms.")
+    if op in ("solve","diff","integrate","evaluate") and any(v.has(FormalDifferential) for v in sides):raise InputError("Use Solve ODE or the formal derivation tools for differential forms.")
     if op=="solve":
         x=ctx.symbol(payload.get("target"))
         if x is None:raise InputError("Choose a variable.")
@@ -446,3 +570,4 @@ def calculate_json(request):
     try:return json.dumps({"lines":calculate(json.loads(request))})
     except ShapeError:return json.dumps({"error":"Incompatible matrix dimensions for this operation."})
     except Exception as e:return json.dumps({"error":str(e) or type(e).__name__})
+
