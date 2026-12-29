@@ -204,6 +204,7 @@ class Parser:
             if t==r"\svapply":name=self.take()
             else:self.expect("{"); name=self.take(); self.expect("}")
             symbol=self.ctx.by_command.get(name,sp.Symbol(name))
+            if name not in self.ctx.by_command and re.fullmatch(r"\\svvar[a-z]+",name):raise InputError("A function is no longer defined. Register it on a notebook line.")
             if name not in self.ctx.by_command and not re.fullmatch(r"[A-Za-z]",name) and name not in TRAITS:raise InputError("Choose a saved variable as the function name.")
             start,end=("{","}") if t==r"\svfun" else ("(",")")
             self.expect(start); args=[self.expr()]
@@ -224,6 +225,7 @@ class Parser:
         if t in CONSTANTS: return CONSTANTS[t]
         if re.fullmatch(r"(?:\d+(?:\.\d*)?|\.\d+)",t):return sp.Rational(t)
         if t in self.ctx.by_command: v=self.ctx.by_command[t]
+        elif re.fullmatch(r"\\svvar[a-z]+",t):raise InputError("A variable is no longer defined. Register it on a notebook line.")
         elif t==r"\mathrm":
             self.expect("{"); letters=[]
             while self.peek() not in ("}",None):letters.append(self.take())
@@ -617,5 +619,6 @@ def calculate_json(request):
     try:return json.dumps({"lines":calculate(json.loads(request))})
     except ShapeError:return json.dumps({"error":"Incompatible matrix dimensions for this operation."})
     except Exception as e:return json.dumps({"error":str(e) or type(e).__name__})
+
 
 
