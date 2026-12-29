@@ -85,7 +85,7 @@ function mathButton(latex,action){
 function variableShape(v){return (v.rows||'n')+'×'+(v.kind==='vector'?'1':v.cols||'n')}
 const validDimension=s=>/^(?:[1-9][0-9]*|[A-Za-z][A-Za-z0-9_]*)$/.test(s);
 function variableDescription(v){
-  return [v.function?'Function'+(v.domain?' · '+v.domain.replace(/\\mathbb\{([RNZC])\}/g,'$1').replace(/\\/g,''):''):'',v.kind&&v.kind!=='scalar'?variableShape(v):'',...Object.keys(v.assumptions||{}).filter(k=>v.assumptions[k]),v.symmetric?'symmetric':''].filter(Boolean).join(' · ');
+  return [v.function?'Function'+(v.domain?' · '+v.domain.replace(/\\svdomain([rnzc])/g,(_,ch)=>ch.toUpperCase()).replace(/\\mathbb\{([RNZC])\}/g,'$1').replace(/\\/g,''):''):'',v.kind&&v.kind!=='scalar'?variableShape(v):'',...Object.keys(v.assumptions||{}).filter(k=>v.assumptions[k]),v.symmetric?'symmetric':''].filter(Boolean).join(' · ');
 }
 let alphabet='Latin',upper=false;
 const greekLower=['alpha','beta','gamma','delta','epsilon','varepsilon','zeta','eta','theta','vartheta','iota','kappa','lambda','mu','nu','xi','omicron','pi','varpi','rho','varrho','sigma','varsigma','tau','upsilon','phi','varphi','chi','psi','omega'];
@@ -111,7 +111,7 @@ function renderNotation(keys){
   let symbols;
   if(alphabet==='Latin')symbols=[...(upper?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'abcdefghijklmnopqrstuvwxyz')].map(c=>[c,c]);
   else if(alphabet==='Greek')symbols=(upper?greekUpper:greekLower).map((name,i)=>[(upper?greekUpperGlyphs:greekLowerGlyphs)[i],name==='omicron'?'o':name.length===1?name:'\\'+name]);
-  else if(alphabet==='Types')symbols=[['∈','\\in '],['ℝ','\\mathbb{R}'],['ℕ','\\mathbb{N}'],['ℤ','\\mathbb{Z}'],['ℂ','\\mathbb{C}'],['×','\\times '],['→','\\to '],[':',':'],[':=',':='],[',',','],['[','['],[']',']'],['(', '('],[')',')'],['xⁿ','^{#?}'],['xₙ','_{#?}'],['>','>'],['≥','\\ge'],['<','<'],['≤','\\le'],['≠','\\ne'],['=','='],['0','0'],['Aᵀ','^{\\svtranspose}']];
+  else if(alphabet==='Types')symbols=[['∈','\\in '],['ℝ','\\svdomainr '],['ℕ','\\svdomainn '],['ℤ','\\svdomainz '],['ℂ','\\svdomainc '],['×','\\times '],['→','\\to '],[':',':'],[':=',':='],[',',','],['[','['],[']',']'],['(', '('],[')',')'],['xⁿ','^{#?}'],['xₙ','_{#?}'],['>','>'],['≥','\\ge'],['<','<'],['≤','\\le'],['≠','\\ne'],['=','='],['0','0'],['Aᵀ','^{\\svtranspose}']];
   else {
   const modifiers=[
     ['xₙ','_{#?}','Subscript'],
@@ -188,6 +188,10 @@ function macro(v){return '\\'+v.id}
 function alias(v){return 'zz'+v.id}
 function installMacros(field){
   const macros={...field.macros,
+    svdomainr:{def:'\\mathbb{R}',args:0,captureSelection:true,expand:true},
+    svdomainn:{def:'\\mathbb{N}',args:0,captureSelection:true,expand:true},
+    svdomainz:{def:'\\mathbb{Z}',args:0,captureSelection:true,expand:true},
+    svdomainc:{def:'\\mathbb{C}',args:0,captureSelection:true,expand:true},
     svdiffop:{def:'\\mathrm{d}',args:0,captureSelection:true,expand:true},
     svpartialop:{def:'\\partial',args:0,captureSelection:true,expand:true},
     svapply:{def:'\\mathord{}',args:0,captureSelection:true,expand:true},
@@ -251,7 +255,7 @@ function atomize(latex){
       }
       continue;
     }
-    if(/^\\(?:svvar[a-z]+|svdiffop|svpartialop|svfun|svapply|svtranspose|svadjoint|svtrace|svkron|svrank|svdiag|svdiagof)$/.test(ts[i].value)){i++;continue}
+    if(/^\\(?:svvar[a-z]+|svdiffop|svpartialop|svfun|svapply|svdomain[rnzc]|svtranspose|svadjoint|svtrace|svkron|svrank|svdiag|svdiagof)$/.test(ts[i].value)){i++;continue}
     let hit=null;
     for(const d of defs){
       let j=i,k=0;
@@ -294,21 +298,81 @@ function splitNames(text){
   for(const t of topTokens(text))if(t.value===','){parts.push(text.slice(start,t.start).trim());start=t.end}
   parts.push(text.slice(start).trim());return parts;
 }
+// MathLive may serialize the script inside the font command, e.g.
+// \mathbb{R^{\mathit{m}}}. Normalize structure rather than the visual font.
+function normalizeDomain(text){
+  const input=tokens(cleanNotation(unmacro(text))).map(t=>t.value);
+  const domainTokens={'\\svdomainr':'R','\\svdomainn':'N','\\svdomainz':'Z','\\svdomainc':'C','ℝ':'R','ℕ':'N','ℤ':'Z','ℂ':'C','\\R':'R','\\N':'N','\\Z':'Z','\\C':'C','\\RR':'R','\\NN':'N','\\ZZ':'Z','\\CC':'C'};
+  const styles=new Set(['\\mathbb','\\mathnormal','\\mathit','\\mathrm','\\mathbf','\\mathsf','\\mathtt','\\mathcal','\\mathfrak','\\boldsymbol','\\mathord']);
+  const invalid=()=>{throw Error('Use ℝ, ℕ, ℤ or ℂ, optionally with a real vector or matrix dimension.')};
+  function argument(ts){
+    if(!ts.length)invalid();
+    if(ts[0]!=='{')return [ts.slice(0,1),ts.slice(1)];
+    let depth=1,i=1;
+    while(i<ts.length&&depth){if(ts[i]==='{')depth++;else if(ts[i]==='}')depth--;i++}
+    if(depth)invalid();
+    return [ts.slice(1,i-1),ts.slice(i)];
+  }
+  function base(ts){
+    if(!ts.length)invalid();
+    if(domainTokens[ts[0]])return [domainTokens[ts[0]],ts.slice(1)];
+    if(ts[0]==='\\mathbb'||ts[0]==='\\Bbb'){
+      const [inside,rest]=argument(ts.slice(1));
+      if(!['R','N','Z','C'].includes(inside[0]))invalid();
+      return [inside[0],inside.slice(1).concat(rest)];
+    }
+    if(ts[0]==='{'||styles.has(ts[0])){
+      const [inside,rest]=argument(ts[0]==='{'?ts:ts.slice(1));
+      const [letter,suffix]=base(inside);return [letter,suffix.concat(rest)];
+    }
+    invalid();
+  }
+  function unstyle(ts){
+    const out=[];
+    while(ts.length){
+      if(ts[0]==='{'||styles.has(ts[0])){
+        const [inside,rest]=argument(ts[0]==='{'?ts:ts.slice(1));
+        out.push(...unstyle(inside));ts=rest;
+      }else{
+        if(ts[0]==='}')invalid();
+        out.push(ts[0]);ts=ts.slice(1);
+      }
+    }
+    return out;
+  }
+  const [domain,rawTail]=base(input);
+  let tail=rawTail;
+  while(tail[0]==='{'||styles.has(tail[0])){
+    const [inside,rest]=argument(tail[0]==='{'?tail:tail.slice(1));
+    if(rest.length)break;
+    tail=inside;
+  }
+  const script=tail.shift()||'';
+  if(script&&script!=='^'&&script!=='_')invalid();
+  let plain=[];
+  if(script){
+    const first=tail[0];
+    const [inside,rest]=argument(styles.has(first)?tail.slice(1):tail);
+    if(rest.length)invalid();
+    plain=unstyle(inside);
+    if(!plain.length)invalid();
+  }
+  const value=plain.join('').replace(/\\(?:geqslant|geq|ge)/g,'≥').replace(/\\(?:leqslant|leq|le)/g,'≤').replace(/\\gt/g,'>').replace(/\\lt/g,'<');
+  const body=value.replace(/\\times|×/g,'\\times ').replace(/≥/g,'\\ge ').replace(/≤/g,'\\le ');
+  const latex='\\svdomain'+domain.toLowerCase()+(script?script+'{'+body+'}':'');
+  return {domain,script,value,latex};
+}
 function domainInfo(text){
-  const compact=cleanNotation(unmacro(text)).replace(/\s/g,'').replace(/\\(?:geq|ge)/g,'≥').replace(/\\(?:leq|le)/g,'≤');
-  const match=compact.match(/^\\mathbb\{([RNZC])\}(.*)$/);
-  if(!match)throw Error('Use ℝ, ℕ, ℤ or ℂ, optionally with a real vector or matrix dimension.');
-  const [,domain,suffix]=match;
+  const {domain,script,value}=normalizeDomain(text);
   const flags=domain==='R'?{real:true}:domain==='C'?{complex:true}:domain==='Z'?{integer:true}: {integer:true,nonnegative:true};
-  if(!suffix)return {kind:'scalar',assumptions:flags};
-  if(suffix[0]==='_'&&(domain==='R'||domain==='Z'||domain==='N')){
-    const sign=suffix.slice(1).replace(/^\{|\}$/g,'');
-    const prop={'>0':'positive','≥0':'nonnegative','<0':'negative','≤0':'nonpositive'}[sign];
+  if(!script)return {kind:'scalar',assumptions:flags};
+  if(script==='_'&&(domain==='R'||domain==='Z'||domain==='N')){
+    const prop={'>0':'positive','≥0':'nonnegative','<0':'negative','≤0':'nonpositive'}[value];
     if(!prop)throw Error('Use >0, ≥0, <0 or ≤0 as a domain subscript.');
     return {kind:'scalar',assumptions:{...flags,[prop]:true}};
   }
-  if(domain!=='R'||suffix[0]!=='^')throw Error('Only real vector and matrix dimensions are supported.');
-  const shape=suffix.slice(1).replace(/^\{|\}$/g,'').split(/\\times|×/);
+  if(domain!=='R'||script!=='^')throw Error('Only real vector and matrix dimensions are supported.');
+  const shape=value.split(/\\times|×/);
   if(shape.length>2||shape.some(d=>!validDimension(d)))throw Error('Use positive integer or identifier dimensions, e.g. ℝⁿ or ℝᵐˣⁿ.');
   return {kind:shape.length===1?'vector':'matrix',rows:shape[0],cols:shape[1]||'1'};
 }
@@ -334,7 +398,7 @@ function declarationPlan(raw){
   function find(name){return staged.find(v=>normalized(v.latex)===normalized(unmacro(name,staged)))}
   function register(name,props={},explicit=false){
     const latex=cleanNotation(unmacro(name,staged)).trim();
-    if(!isVariableNotation(latex)||/\\(?:placeholder|square|error|in|to|rightarrow|svapply|svfun|svdiffop)\b/.test(latex)||/\{\s*\}/.test(latex))throw Error('Use a complete symbolic name, not an expression.');
+    if(!isVariableNotation(latex)||/\\(?:placeholder|square|error|in|to|rightarrow|svapply|svfun|svdiffop|svdomain[rnzc])\b/.test(latex)||/\{\s*\}/.test(latex))throw Error('Use a complete symbolic name, not an expression.');
     let v=find(latex);
     if(!v){v={id:variableId(staged.length),latex,kind:'scalar',assumptions:{}};staged.push(v)}
     const current=v.kind||'scalar',next=props.kind||current;
@@ -355,14 +419,14 @@ function declarationPlan(raw){
   if(member){
     const props=domainInfo(member[1]);
     const declared=splitNames(member[0]).map(n=>register(n,props,true));
-    rewritten=declared.map(macro).join(',')+'\\in '+member[1];
+    rewritten=declared.map(macro).join(',')+'\\in '+normalizeDomain(member[1]).latex;
     message='Declared '+declared.length+' symbol'+(declared.length===1?'':'s')+'.';
   }else if(arrow){
     const input=splitAt(arrow[0],[':','\\colon']);
     if(!input||!input[1])throw Error('Use f: domain → codomain.');
     const domain=unmacro(input[1],staged),props=domainInfo(arrow[1]);
     const v=register(input[0],{...props,function:true,domain},true);
-    rewritten=macro(v)+':'+input[1]+'\\to '+arrow[1];message='Function declared.';
+    rewritten=macro(v)+':'+input[1]+'\\to '+normalizeDomain(arrow[1]).latex;message='Function declared.';
   }else if(named||relation){
     const [lhs,rhs,rel]=named||relation;
     if(!lhs||!rhs)throw Error('Complete both sides of the relationship.');
@@ -668,6 +732,7 @@ for(const b of actions)b.onclick=async()=>{
 (saved.lines?.length?saved.lines:['']).forEach((s,i)=>line(s,null,false,saved.declarations?.[i]));
 if(!Array.isArray(saved.declarations))migrateDefinitions(vars,rules);
 syncDefinitions();restoring=false;render();save();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
+
 
 
 
