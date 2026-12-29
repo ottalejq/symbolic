@@ -1,4 +1,4 @@
-const CACHE='symbolic-v16';
+const CACHE='symbolic-v17';
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(
     ['./','./index.html','./manifest.json','./icon.png','./cas-worker.js','./cas.py'].map(url=>new Request(url,{cache:'reload'}))
@@ -6,7 +6,7 @@ self.addEventListener('install',event=>{
 });
 self.addEventListener('activate',event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(
-    keys.filter(key=>/^symbolic-v(?:[1-9]|1[012345])$/.test(key)).map(key=>caches.delete(key))
+    keys.filter(key=>/^symbolic-v(?:[1-9]|1[0123456])$/.test(key)).map(key=>caches.delete(key))
   )).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch',event=>{
