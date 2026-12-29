@@ -1,10 +1,10 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><style>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><style>
 *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#1f1f1f;background:#f7f7f7;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #dddddd}h1{font-size:20px;margin:0 auto 0 4px}button,input,select{font:inherit}button{border:1px solid #e0e0e0;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#3c3c3c;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f0f0;padding:12px 0}article.active{border-left:3px solid #656565;padding-left:6px}article span{color:#8f8f8f;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#ececec}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #dddddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#eeeeee;border-color:#dfdfdf;color:#3c3c3c}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#646464;padding:4px 10px;min-height:22px}dialog{border:1px solid #dddddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#1f1f1f55}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #e0e0e0;border-radius:10px;padding:6px;margin:8px 0;background:#f7f7f7}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#eeeeee;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#454545;margin:6px 0}.primary{background:#3c3c3c;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#eeeeee;border:1px solid #dfdfdf;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#eeeeee}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#646464;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
 
 :root{color-scheme:dark;--bg:#000;--paper:#000;--text:#fff;--muted:#aaa;--line:#393939;--key:#141414;--accent:#fff;--active:#fff;--active-text:#000;--variable:#202020;--variable-text:#fff;--selected:#171717;--error:#fff;--highlight:#555}
 :root[data-theme="light"]{color-scheme:light;--bg:#fff;--paper:#fff;--text:#000;--muted:#555;--line:#ccc;--key:#f5f5f5;--accent:#000;--active:#000;--active-text:#fff;--variable:#ededed;--variable-text:#000;--selected:#eee;--error:#000;--highlight:#ccc}
 body{background:var(--bg);color:var(--text)}header,footer{border-color:var(--line)}main{background:var(--paper);min-height:0}article{border-color:var(--line)}article.active{border-left-color:var(--accent);background:var(--selected)}article span,#status,.section-label{color:var(--muted)}
-button,input,select{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:#ffffff;border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button,input,select{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:var(--active-text);border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .variable-keys button,.modifier-grid button,.target-grid button,.variable-library .saved-symbol{background:var(--variable);border-color:var(--line);color:var(--variable-text)}
 math-field{color:inherit;background:transparent;--caret-color:var(--accent);--selection-background-color:var(--highlight);--selection-color:var(--text);--contains-highlight-background-color:var(--highlight)}
 .math-preview{--caret-color:transparent}.composer{background:var(--bg);border-color:var(--line)}dialog{background:var(--paper);color:var(--text);border-color:var(--line)}dialog::backdrop{background:#00000088}button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}.dialog-error{color:var(--error)}
@@ -19,7 +19,12 @@ header{padding:6px 8px;padding-top:max(8px,env(safe-area-inset-top))}
 #paper>article{gap:5px;padding:2px 0;border-left:3px solid transparent;min-height:36px}
 #paper>article.active{border-left-color:var(--accent)}
 #paper>article>span{flex:0 0 2.1em;text-align:right;font-size:11px;cursor:pointer}
-#paper>article>math-field{font-size:23px;padding:2px 3px;min-height:32px}
+#paper>article>math-field{font-size:23px;padding:2px 3px;min-height:32px;touch-action:pan-x pan-y;-webkit-touch-callout:none}
+html,body{touch-action:pan-x pan-y}
+#paper>article>span{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#paper>article>math-field::part(container){touch-action:pan-x pan-y;pointer-events:auto;-webkit-user-select:none;user-select:none}
+#paper>article>math-field::part(content){overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-user-select:none;user-select:none}
+input:not([type=checkbox]),select,textarea{font-size:16px}
 #actions{padding:5px 8px;gap:5px}
 #actions button{padding:6px 9px}
 #status{padding:3px 8px;min-height:0}
@@ -75,6 +80,45 @@ function save(){
   try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,rules,lines:fields().map(f=>f.value),declarations:fields().map(f=>f.definition||null)}))}
   catch{status('Local storage unavailable')}
 }
+// Let the browser pan the MathLive content natively. Touch taps place the
+// caret, but a drag never enters MathLive's selection/long-press handler.
+let lineTouch=null;
+const paper=$('paper');
+paper.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch')return;
+  const f=e.target.closest('math-field');
+  if(!f)return;
+  e.stopImmediatePropagation();
+  e.preventDefault(); // suppress compatibility mouse events, not native panning
+  if(!e.isPrimary){lineTouch=null;return}
+  lineTouch={f,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+},true);
+paper.addEventListener('pointermove',e=>{
+  if(lineTouch?.id!==e.pointerId)return;
+  if(Math.hypot(e.clientX-lineTouch.x,e.clientY-lineTouch.y)>8)lineTouch.moved=true;
+},true);
+paper.addEventListener('pointercancel',e=>{
+  if(lineTouch?.id===e.pointerId)lineTouch=null;
+},true);
+paper.addEventListener('pointerup',e=>{
+  if(lineTouch?.id!==e.pointerId)return;
+  const {f,x,y,moved}=lineTouch;
+  lineTouch=null;
+  e.stopImmediatePropagation();
+  if(moved||Math.hypot(e.clientX-x,e.clientY-y)>8)return;
+  const offset=f.getOffsetFromPoint(e.clientX,e.clientY);
+  select(f);
+  if(offset>=0)f.position=offset;
+},true);
+paper.addEventListener('contextmenu',e=>{
+  if(e.target.closest('math-field')){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+// Safari may disregard viewport zoom limits; cancel its pinch gesture events too.
+for(const type of ['gesturestart','gesturechange'])
+  document.addEventListener(type,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length>1){lineTouch=null;e.preventDefault()}
+},{passive:false});
 function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true,definition=null){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);n.onclick=()=>select(f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);if(definition&&normalized(definition.source)===normalized(value))f.definition={...definition,source:f.value};f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={
   Math:[['+','+'],['−','-'],['·','\\cdot'],['=','='],['(','('],[')',')'],
     ['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['xₙ','_{#?}'],['√','\\sqrt{#?}'],['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],
