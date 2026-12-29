@@ -66,6 +66,17 @@ class NotebookMatrixCall(MatrixExpr):
 class FormalDifferential(sp.Function):
     nargs=2
 
+class MatrixDifferential(MatrixExpr):
+    """A formal differential with the same shape as its operand."""
+    @property
+    def shape(self):return self.args[0].shape
+    @property
+    def free_symbols(self):return self.args[0].free_symbols
+    def _entry(self,i,j,**kwargs):return MatrixElement(self,i,j)
+
+def differential(value,order=sp.S.One):
+    return MatrixDifferential(value,order) if isinstance(value,MatrixExpr) else FormalDifferential(value,order)
+
 class MatrixRank(sp.Function):
     nargs=1
     is_commutative=True
@@ -184,7 +195,7 @@ class Parser:
             n=sp.S.One
             if self.peek()=="^": self.take();n=self.exponent()
             if not n.is_Integer or n<1: raise InputError("Derivative order must be a positive integer.")
-            return FormalDifferential(self.factor(),n)
+            return differential(self.factor(),n)
         if t in (r"\frac",r"\dfrac",r"\tfrac"):
             return self.divide(self.arg(),self.arg())
         if t==r"\sqrt":
@@ -341,6 +352,11 @@ class NotebookPrinter(LatexPrinter):
             call=r"\svapply "+label+r"\left("+", ".join(self._print(a) for a in expr.args)+r"\right)"
             return call if exp is None else "{"+call+"}^{"+str(exp)+"}"
         return super()._print_Function(expr,exp)
+    def _print_MatrixDifferential(self,expr):
+        value,n=expr.args
+        body=self._print(value)
+        if not isinstance(value,MatrixSymbol):body=r"\left("+body+r"\right)"
+        return r"\svdiffop "+("" if n==1 else "^{"+self._print(n)+"}")+body
     def _print_FormalDifferential(self,expr,exp=None):
         a,n=expr.args
         body=self._print(a)
@@ -581,6 +597,139 @@ def derivation(op,payload,ctx,pr,sides,relation):
         return [pr.doprint(sp.Eq(x,sol[x],evaluate=False)) for x in targets]
     raise InputError("Unknown derivation operation.")
 
+def expand_assignments(expr,assignments,ctx,hold=None):
+    """Expand only live, named := definitions; ordinary equations remain rules."""
+    candidates={}
+    for entry in assignments:
+        key=ctx.by_name.get(entry["target"])
+        if key is not None and key!=hold:
+            candidates.setdefault(key,[]).append(entry["latex"])
+    resolved={}
+    visiting=set()
+    def resolve(key):
+        if key in resolved:return resolved[key]
+        if key in visiting:raise InputError("Circular assignment; cannot differentiate its dependencies.")
+        visiting.add(key)
+        values=[Parser(raw,ctx).parse() for raw in candidates[key]]
+        if any(value!=values[0] for value in values[1:]):
+            raise InputError("Multiple assignments for a variable; keep one definition before differentiating.")
+        value=values[0]
+        if isinstance(key,MatrixExpr)!=isinstance(value,MatrixExpr) or isinstance(key,MatrixExpr) and key.shape!=value.shape:
+            raise InputError("Assignment dimensions have changed. Define the assignment again.")
+        value=rewrite_value(value)
+        visiting.remove(key)
+        resolved[key]=value
+        return value
+    def rewrite_value(value):
+        used=[key for key in candidates if value.has(key)]
+        if used and value.has(sp.Integral,sp.Sum,sp.Derivative,FormalDifferential,MatrixDifferential):
+            raise InputError("Substitute assignments outside bound expressions and existing differentials first.")
+        return value.xreplace({key:resolve(key) for key in used})
+    return ctx.refine(rewrite_value(expr))
+
+def zero_like(value):
+    return ZeroMatrix(*value.shape) if isinstance(value,MatrixExpr) else sp.S.Zero
+
+def is_zero(value):
+    return value==0 or isinstance(value,ZeroMatrix)
+
+def first_variation(expr,target=None):
+    """First-order classical variation, preserving noncommutative products.
+    target=None varies all independent symbols. A scalar target uses unit
+    variation; a matrix target uses a formal, shaped differential.
+    """
+    if expr.has(FormalDifferential,MatrixDifferential):
+        raise InputError("Select an expression without existing differentials.")
+    def d(value):
+        if target is not None and not value.has(target):return zero_like(value)
+        if isinstance(value,(MatrixSymbol,sp.Symbol)):
+            if target is None:return differential(value)
+            if value!=target:return zero_like(value)
+            return differential(value) if isinstance(value,MatrixExpr) else sp.S.One
+        if isinstance(value,(Identity,ZeroMatrix)) or value.is_number:return zero_like(value)
+        if isinstance(value,(MatAdd,sp.Add)):
+            return sum_variations(value,[d(a) for a in value.args])
+        if isinstance(value,(MatMul,sp.Mul,KroneckerProduct)):
+            terms=[]
+            for i,arg in enumerate(value.args):
+                delta=d(arg)
+                if not is_zero(delta):
+                    terms.append(value.func(*value.args[:i],delta,*value.args[i+1:]).doit())
+            return sum_variations(value,terms)
+        if isinstance(value,(Transpose,Adjoint)):
+            delta=d(value.arg)
+            return zero_like(value) if is_zero(delta) else value.func(delta).doit()
+        if isinstance(value,sp.MatPow):
+            base,power=value.args
+            if not power.is_Integer or abs(power)>50:raise InputError("Matrix differential requires a fixed integer power between -50 and 50.")
+            delta=d(base)
+            if is_zero(delta) or power==0:return zero_like(value)
+            if power<0:
+                inv=base.inverse()
+                delta=-inv*delta*inv
+                base=inv;power=-power
+            terms=[base**i*delta*base**(power-1-i) for i in range(int(power))]
+            return sum_variations(value,terms)
+        if isinstance(value,(Trace,Determinant)):
+            base=value.arg;delta=d(base)
+            if is_zero(delta):return sp.S.Zero
+            if isinstance(value,Trace):return Trace(delta).doit()
+            # Jacobi's formula, valid where the matrix is invertible.
+            return value*Trace(base.inverse()*delta)
+        if isinstance(value,(DiagMatrix,DiagonalMatrix,DiagonalOf)):
+            delta=d(value.args[0])
+            return zero_like(value) if is_zero(delta) else value.func(delta)
+        if isinstance(value,NotebookMatrixCall):
+            if target is None:return differential(value)
+            raise InputError("Differentiate an explicit matrix function formula, or use Total differential for an opaque matrix function.")
+        if isinstance(value,sp.Pow):
+            base,power=value.args;db,dp=d(base),d(power)
+            return (0 if is_zero(db) else power*base**(power-1)*db)+(0 if is_zero(dp) else value*sp.log(base)*dp)
+        if isinstance(value,sp.Function) and all(not isinstance(a,MatrixExpr) for a in value.args):
+            if isinstance(value,(MatrixRank,)):raise InputError("Matrix rank is not generally differentiable.")
+            terms=[]
+            for i,arg in enumerate(value.args):
+                delta=d(arg)
+                if is_zero(delta):continue
+                try:partial=value.fdiff(i+1)
+                except (ValueError,NotImplementedError):raise InputError("Unsupported function derivative.")
+                if partial.has(sp.Subs):
+                    raise InputError("Define the function explicitly before differentiating a composite argument.")
+                terms.append(partial*delta)
+            return sp.Add(*terms)
+        raise InputError("Differential is not implemented for this notation.")
+    return d(expr).doit()
+
+def sum_variations(value,terms):
+    terms=[t for t in terms if not is_zero(t)]
+    if not terms:return zero_like(value)
+    return (MatAdd(*terms) if isinstance(value,MatrixExpr) else sp.Add(*terms)).doit()
+
+def differentiate(expr,target,pr,ctx):
+    if not isinstance(target,MatrixExpr):
+        if isinstance(expr,MatrixExpr):return first_variation(expr,target)
+        # Keep the existing scalar CAS behavior, using explicit rules for
+        # scalar expressions containing symbolic matrices (trace/determinant).
+        if expr.has(MatrixExpr):return first_variation(expr,target)
+        return sp.diff(expr,target)
+    vector_jacobian=isinstance(expr,MatrixExpr) and expr.cols==1 and expr.rows!=1 and target.cols==1 and target.rows!=1
+    if not isinstance(expr,MatrixExpr) or vector_jacobian:
+        shape=(expr.rows,target.rows) if vector_jacobian else target.shape
+        if not expr.has(target):return ZeroMatrix(*shape)
+        try:
+            # Scalar gradients use the target's shape. SymPy's vector
+            # derivative orders the input axis first; transpose to J_ij.
+            result=sp.diff(expr,target)
+            if isinstance(expr,MatrixExpr) and isinstance(result,MatrixExpr):result=result.T
+            if isinstance(result,MatrixExpr) and result.shape==shape and not result.has(sp.Derivative):
+                # Never insert a tensor or notation the notebook cannot read.
+                Parser(pr.doprint(result),ctx).parse()
+                return result
+        except (ValueError,TypeError,NotImplementedError,AttributeError):pass
+    # General matrix derivatives are linear maps (not ordinary matrices).
+    # Represent their action on d(target) instead of emitting opaque tensors.
+    return first_variation(expr,target)
+
 def calculate(payload):
     op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
     if len(raw)>12000:raise InputError("Expression is too long.")
@@ -609,7 +758,7 @@ def calculate(payload):
         if not eq.has(sp.Derivative):raise InputError("Enter a differential equation using a derivative or d notation.")
         sol=sp.dsolve(eq,y)
         return [pr.doprint(explicit_value_equation(s,y,ctx)) for s in (sol if isinstance(sol,list) else [sol])]
-    if op in ("solve","diff","integrate","evaluate") and any(v.has(FormalDifferential) for v in sides):raise InputError("Use Solve ODE or the formal derivation tools for differential forms.")
+    if op in ("solve","diff","integrate","evaluate","total_diff") and any(v.has(FormalDifferential,MatrixDifferential) for v in sides):raise InputError("Use Solve ODE or the formal derivation tools for differential forms.")
     if op=="solve":
         x=ctx.symbol(payload.get("target"))
         if x is None:raise InputError("Choose a variable.")
@@ -626,12 +775,22 @@ def calculate(payload):
         sol=sp.solve(eq,x)
         if not sol:raise InputError("No explicit solution found.")
         return [pr.doprint(sp.Eq(x,s,evaluate=False)) for s in sol]
+    if op=="total_diff":
+        values=[expand_assignments(s,payload.get("assignments",[]),ctx) for s in sides]
+        result=[pr.doprint(ctx.refine(first_variation(value))) for value in values]
+        for item in result:Parser(item,ctx).parse()
+        return ["=".join(result)]
     if op in ("diff","integrate"):
         if len(sides)!=1:raise InputError("Select an expression without an equals sign.")
         x=ctx.symbol(payload.get("target"))
         if x is None:raise InputError("Choose a variable.")
-        if isinstance(x,MatrixExpr) or isinstance(sides[0],MatrixExpr):raise InputError("Matrix differentiation and integration are not implemented.")
-        return [pr.doprint(sp.diff(sides[0],x) if op=="diff" else sp.integrate(sides[0],x))]
+        if op=="diff":
+            value=expand_assignments(sides[0],payload.get("assignments",[]),ctx,hold=x)
+            result=pr.doprint(ctx.refine(differentiate(value,x,pr,ctx)))
+            if isinstance(x,MatrixExpr) or value.has(MatrixExpr):Parser(result,ctx).parse()
+            return [result]
+        if isinstance(x,MatrixExpr) or isinstance(sides[0],MatrixExpr):raise InputError("Matrix integration is not implemented.")
+        return [pr.doprint(sp.integrate(sides[0],x))]
     transform={"simplify":lambda x:sp.simplify(x.doit()),"expand":sp.expand,"factor":lambda x:matrix_factor(x) if isinstance(x,MatrixExpr) else sp.factor(x),"evaluate":lambda x:x.doit()}.get(op)
     if transform is None:raise InputError("Unknown operation.")
     return ["=".join(pr.doprint(ctx.refine(transform(s))) for s in sides)]
