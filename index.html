@@ -12,7 +12,7 @@ math-field{color:inherit;background:transparent;--caret-color:var(--accent);--se
 .variable-type{display:flex;align-items:center;gap:8px;margin:6px 0}.variable-type select{flex:1;min-width:0;border-radius:8px;padding:8px}.shape-fields{display:flex;gap:8px;margin:4px 0}.shape-fields[hidden],.shape-fields label[hidden]{display:none}.shape-fields label{flex:1;min-width:0;font-size:12px;color:var(--muted)}.shape-fields input{margin:3px 0;padding:7px;border-radius:7px}.shape-tag{font-size:10px;color:var(--muted);white-space:nowrap}nav button{padding:8px 3px;font-size:14px}
 .rule-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}.rule-row{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0}.rule-row label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:auto}.rule-row input{width:auto;margin:0;accent-color:var(--accent);flex:none}.rule-row .math-preview{font-size:19px;flex:none}.rule-row button{flex:none}.rule-tools{display:flex;gap:6px;margin:8px 0}.rule-tools button{flex:1}.rule-note{font-size:12px;color:var(--muted);margin:8px 0}.rule-select{width:100%;padding:8px;border-radius:8px}
 article.defined>span{color:var(--accent);font-weight:700}#resetAll{color:var(--error)}.notation-tabs{display:flex;gap:4px;padding:0 8px 6px;overflow:auto}.notation-tabs button{flex:1;white-space:nowrap;padding:5px 7px;font-size:13px}.notation-tabs[hidden]{display:none}.keys.notation{grid-template-columns:repeat(7,minmax(0,1fr))}.keys.notation button{min-height:34px;padding:4px 1px;font-size:17px}
-</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div></footer><dialog id="targetDialog">
+</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="total_diff">Total differential</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div></footer><dialog id="targetDialog">
   <div class="dialog-head"><h2 id="targetTitle">Choose variable</h2><button type="button" id="cancelTarget">Cancel</button></div>
   <div class="target-grid" id="targetKeys"></div>
 
@@ -164,13 +164,13 @@ function chooseVariable(m,expressions,op,exclude=null){
     keys.replaceChildren();
     $('targetTitle').textContent={solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to',dependent:'Dependent variable (e.g. y)',independent:'Independent variable (e.g. x)'}[op];
     const used=v=>expressions.some(s=>tokens(s).some(t=>t.value===macro(v)));
-    const ordered=m.filter(v=>v.alias!==exclude&&!v.deleted&&(op==='solve'||!v.kind||v.kind==='scalar')).sort((a,b)=>Number(used(b))-Number(used(a)));
+    const ordered=m.filter(v=>v.alias!==exclude&&!v.deleted&&(['solve','diff'].includes(op)||!v.kind||v.kind==='scalar')).sort((a,b)=>Number(used(b))-Number(used(a)));
     for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.alias)));
     // A plain unregistered letter is a local CAS unknown only when it occurs
     // in the expression. No manual target can revive a removed declaration.
     for(const v of availableSymbols(expressions).filter(v=>v.name!==exclude&&!ordered.some(o=>o.alias===v.name)&&!m.some(o=>o.latex===v.latex)))
       keys.append(mathButton(v.latex,()=>dlg.close(v.name)));
-    if(!keys.children.length)note(keys,'Write and Define a variable on a notebook line first.');
+    if(!keys.children.length)note(keys,['integrate','dependent','independent'].includes(op)?'This operation requires a scalar variable.':'Write and Define a variable on a notebook line first.');
     dlg.returnValue='';
     $('cancelTarget').onclick=()=>dlg.close('');
     dlg.addEventListener('close',()=>resolve(dlg.returnValue||null),{once:true});
@@ -468,6 +468,17 @@ function declarationPlan(raw){
   }
   return {staged,rewritten,rule,message,contributions,inference};
 }
+function calculusAssignments(){
+  return fields().flatMap(f=>{
+    const rule=f.definition?.rule;
+    if(!rule||rule.condition||rule.patterns?.length)return [];
+    const named=assignment(cleanNotation(f.value));
+    if(!named)return [];
+    const lhs=atomize(named[0]).trim();
+    const v=vars.find(v=>!v.deleted&&!v.function&&macro(v)===lhs);
+    return v?[{target:alias(v),latex:atomize(named[1])}]:[];
+  });
+}
 function requestVariables(library=vars){return library.filter(v=>!v.deleted).map(v=>({id:v.id,alias:alias(v),kind:v.kind||'scalar',rows:v.rows,cols:v.cols,assumptions:v.assumptions,function:v.function,domain:v.domain,symmetric:v.symmetric}))}
 function atomizeRules(list){
   return list.map(r=>({...r,latex:atomize(r.latex),condition:r.condition?atomize(r.condition):'',patterns:(r.patterns||[]).map(name=>vars.find(v=>v.latex===name)?alias(vars.find(v=>v.latex===name)):name)}));
@@ -713,6 +724,7 @@ for(const b of actions)b.onclick=async()=>{
     if(!raw&&b.dataset.op!=='system')throw Error('Enter an expression first.');
     const m=mapping(),op=b.dataset.op,latex=atomize(raw||'');
     const request={op,latex,variables:requestVariables()};
+    if(['diff','total_diff'].includes(op))request.assignments=calculusAssignments();
     if(!['define','system'].includes(op)&&missingReference(latex))throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     if(op==='define'){await defineInline(source,raw);return;}else if(op==='rule'){
       if(!relationLine(latex))throw Error('Write an equality or inequality first.');
@@ -745,7 +757,9 @@ for(const b of actions)b.onclick=async()=>{
     if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision){status('Notebook changed; calculation result discarded.');return}
     let after=source;
     for(const result of results)after=line(result,after);
-    status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');
+    if(op==='total_diff')status('First-order total differential inserted · ordinary calculus, not Itô.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
+    else if(op==='diff'&&m.some(v=>v.alias===request.target&&v.kind!=='scalar')&&results.some(r=>r.includes('\\svdiffop')))status('Directional differential inserted · action on the selected variable’s differential.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
+    else status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');
   }catch(e){status('Calculation failed: '+e.message)}
   finally{$('cancelCAS').hidden=true;setBusy(false)}
 };
