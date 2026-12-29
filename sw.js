@@ -1,1 +1,30 @@
-const CACHE='symbolic-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json','./icon.png']))));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res.ok||res.type==='opaque'){const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return res}))) });
+const CACHE='symbolic-v2';
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(
+    ['./','./index.html','./manifest.json','./icon.png'].map(url=>new Request(url,{cache:'reload'}))
+  )).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(
+    keys.filter(key=>key==='symbolic-v1').map(key=>caches.delete(key))
+  )).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET')return;
+  const request=event.request;
+  async function network(){
+    const response=await fetch(request);
+    if(response.ok||response.type==='opaque'){
+      const cache=await caches.open(CACHE);
+      await cache.put(request,response.clone()).catch(()=>{});
+    }
+    return response;
+  }
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    if(request.mode==='navigate'){
+      try{return await network()}catch{return await cache.match(request)||await cache.match('./index.html')||Response.error()}
+    }
+    return await cache.match(request)||await network();
+  })());
+});
