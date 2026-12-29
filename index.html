@@ -12,12 +12,35 @@ math-field{color:inherit;background:transparent;--caret-color:var(--accent);--se
 .variable-type{display:flex;align-items:center;gap:8px;margin:6px 0}.variable-type select{flex:1;min-width:0;border-radius:8px;padding:8px}.shape-fields{display:flex;gap:8px;margin:4px 0}.shape-fields[hidden],.shape-fields label[hidden]{display:none}.shape-fields label{flex:1;min-width:0;font-size:12px;color:var(--muted)}.shape-fields input{margin:3px 0;padding:7px;border-radius:7px}.shape-tag{font-size:10px;color:var(--muted);white-space:nowrap}nav button{padding:8px 3px;font-size:14px}
 .rule-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}.rule-row{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0}.rule-row label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:auto}.rule-row input{width:auto;margin:0;accent-color:var(--accent);flex:none}.rule-row .math-preview{font-size:19px;flex:none}.rule-row button{flex:none}.rule-tools{display:flex;gap:6px;margin:8px 0}.rule-tools button{flex:1}.rule-note{font-size:12px;color:var(--muted);margin:8px 0}.rule-select{width:100%;padding:8px;border-radius:8px}
 article.defined>span{color:var(--accent);font-weight:700}#resetAll{color:var(--error)}.notation-tabs{display:flex;gap:4px;padding:0 8px 6px;overflow:auto}.notation-tabs button{flex:1;white-space:nowrap;padding:5px 7px;font-size:13px}.notation-tabs[hidden]{display:none}.keys.notation{grid-template-columns:repeat(7,minmax(0,1fr))}.keys.notation button{min-height:34px;padding:4px 1px;font-size:17px}
-</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="total_diff">Total differential</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div></footer><dialog id="targetDialog">
+
+/* Compact notebook and stable, touch-friendly keyboard. Tall math grows naturally. */
+header{padding:6px 8px;padding-top:max(8px,env(safe-area-inset-top))}
+#paper{padding:5px 8px}
+#paper>article{gap:5px;padding:2px 0;border-left:3px solid transparent;min-height:36px}
+#paper>article.active{border-left-color:var(--accent)}
+#paper>article>span{flex:0 0 2.1em;text-align:right;font-size:11px;cursor:pointer}
+#paper>article>math-field{font-size:23px;padding:2px 3px;min-height:32px}
+#actions{padding:5px 8px;gap:5px}
+#actions button{padding:6px 9px}
+#status{padding:3px 8px;min-height:0}
+#status:empty{display:none}
+#tabs{padding:4px 8px;gap:5px}
+#tabs button{padding:5px 3px;min-height:36px}
+.variable-keys{padding:4px 8px 0;gap:5px}
+.variable-keys button{min-height:39px;padding:3px 10px}
+.keys{gap:4px;padding:0 8px 4px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.keys button{min-height:36px;padding:4px 3px}
+.notation-tabs{padding:0 8px 4px}
+.notation-tabs button{min-height:34px}
+#editorNav{padding:4px 8px 5px;gap:4px}
+#editorNav button{flex:1;min-width:0;padding:5px 4px;font-size:15px}
+#editorNav #newline,#editorNav #remove{flex:2.1;white-space:nowrap;font-size:13px}
+</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="total_diff">Total differential</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div id="panel"><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><nav id="tabs" aria-label="Keyboard modes"></nav><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div><div class="bar" id="editorNav" aria-label="Line editing"><button id="left" aria-label="Previous character" title="Previous character">←</button><button id="right" aria-label="Next character" title="Next character">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del" aria-label="Backspace" title="Backspace">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div></footer><dialog id="targetDialog">
   <div class="dialog-head"><h2 id="targetTitle">Choose variable</h2><button type="button" id="cancelTarget">Cancel</button></div>
   <div class="target-grid" id="targetKeys"></div>
 
 </dialog><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><dialog id="deriveDialog"><div class="dialog-head"><h2 id="deriveTitle"></h2><button id="deriveCancel" type="button">Cancel</button></div><div id="deriveBody"></div><button id="deriveOK" class="primary" type="button">Continue</button></dialog><script>
-window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=Array.isArray(saved.vars)?saved.vars:[],active=null,mode='Symbolic';
+window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=Array.isArray(saved.vars)?saved.vars:[],active=null,mode='Math';
 // Keep one recovery copy before migrating older untagged notebook data.
 try{if(Array.isArray(saved.vars)&&saved.vars.some(v=>!v.id)&&!localStorage.getItem('symbolic-v1-pre-atomic'))localStorage.setItem('symbolic-v1-pre-atomic',JSON.stringify(saved))}catch{}
 try{if(!Array.isArray(saved.declarations)&&Array.isArray(saved.vars)&&!localStorage.getItem('symbolic-v1-pre-line-scope'))localStorage.setItem('symbolic-v1-pre-line-scope',JSON.stringify(saved))}catch{}
@@ -41,36 +64,49 @@ function save(){
   try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,rules,lines:fields().map(f=>f.value),declarations:fields().map(f=>f.definition||null)}))}
   catch{status('Local storage unavailable')}
 }
-function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true,definition=null){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);if(definition&&normalized(definition.source)===normalized(value))f.definition={...definition,source:f.value};f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}'],['f(□)','\\svapply #?\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge']],Matrix:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(','('],[')',')'],['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']]};function render(){
-  const tabs=$('tabs'),variableKeys=$('variableKeys'),keys=$('keys');
+function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true,definition=null){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);n.onclick=()=>select(f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);if(definition&&normalized(definition.source)===normalized(value))f.definition={...definition,source:f.value};f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={
+  Math:[['+','+'],['−','-'],['·','\\cdot'],['=','='],['(','('],[')',')'],
+    ['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['xₙ','_{#?}'],['√','\\sqrt{#?}'],['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],
+    ['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['∫','\\int_{#?}^{#?}'],['∈','\\in '],[':=',':='],['tr','\\svtrace\\left(#?\\right)']],
+  Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),
+  Calculus:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],
+    ['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}'],['f(□)','\\svapply #?\\left(#?\\right)'],
+    [',',','],['<','<'],['>','>'],['≤','\\le'],['≥','\\ge'],['≠','\\ne']],
+  Matrix:[['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],
+    ['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']]
+};
+let moreMode='Calculus';
+function render(){
+  const tabs=$('tabs'),variableKeys=$('variableKeys'),keys=$('keys'),subtabs=$('notationTabs');
   tabs.replaceChildren();
-  for(const [t,label] of [['Symbolic','Symbolic'],['Numbers','123'],['Advanced','Advanced'],['Matrix','Matrix'],['Notation','ABC']]){
+  for(const [t,label] of [['Math','Math'],['Numbers','123'],['Notation','abc'],['More','More']]){
     const b=document.createElement('button');b.textContent=label;b.className=t===mode?'on':'';
     b.setAttribute('aria-pressed',String(t===mode));
     b.onpointerdown=e=>e.preventDefault();
     b.onclick=()=>{mode=t;render()};tabs.append(b);
   }
-  function key(container,label,value){
-    const b=document.createElement('button');b.textContent=label;
-    b.onpointerdown=e=>e.preventDefault();
-    b.onclick=()=>mode==='Matrix'&&(value==='identity'||value==='zero')?matrixConstant(value):insert(value);container.append(b);
-  }
   const scroll=variableKeys.scrollLeft;
   variableKeys.replaceChildren();
-  variableKeys.hidden=mode==='Numbers'||!vars.some(v=>!v.deleted);
-  if(mode!=='Numbers'){
-    for(const v of vars.filter(v=>!v.deleted)){
-      const b=mathButton(v.latex,()=>insert(macro(v)));
-      b.title=variableDescription(v);
-      variableKeys.append(b);
-    }
-    variableKeys.scrollLeft=scroll;
+  variableKeys.hidden=!vars.some(v=>!v.deleted);
+  for(const v of vars.filter(v=>!v.deleted)){
+    const b=mathButton(v.latex,()=>insert(macro(v)));
+    b.title=variableDescription(v);variableKeys.append(b);
   }
+  variableKeys.scrollLeft=scroll;
   keys.replaceChildren();keys.classList.toggle('notation',mode==='Notation');
-  $('notationTabs').hidden=mode!=='Notation';
+  subtabs.hidden=!['Notation','More'].includes(mode);
   if(mode==='Notation'){renderNotation(keys);return}
-  for(const [label,value] of tables[mode==='Symbolic'?'Operators':mode])key(keys,label,value);
-}function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('nextField').onclick=()=>command('moveToNextPlaceholder');$('del').onclick=()=>command('deleteBackward');$('prev').onclick=()=>select(fields()[Math.max(0,fields().indexOf(active)-1)]);$('next').onclick=()=>select(fields()[Math.min(fields().length-1,fields().indexOf(active)+1)]);$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);const wasDefined=!!active.definition;if(fs.length===1){active.definition=null;active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=i+1);save();if(wasDefined)status('Definition line removed. Keyboard updated.')};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function mathPreview(latex){
+  if(mode==='More'){
+    subtabs.replaceChildren();
+    for(const category of ['Calculus','Matrix']){
+      smallKey(subtabs,category,()=>{moreMode=category;render()});
+      subtabs.lastChild.className=moreMode===category?'on':'';
+      subtabs.lastChild.setAttribute('aria-pressed',String(moreMode===category));
+    }
+  }
+  for(const [label,value] of tables[mode==='More'?moreMode:mode])
+    smallKey(keys,label,()=>value==='identity'||value==='zero'?matrixConstant(value):insert(value));
+}function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('nextField').onclick=()=>command('moveToNextPlaceholder');$('del').onclick=()=>command('deleteBackward');$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);const wasDefined=!!active.definition;if(fs.length===1){active.definition=null;active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));save();if(wasDefined)status('Definition line removed. Keyboard updated.')};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function mathPreview(latex){
   const f=document.createElement('math-field');
   f.setAttribute('read-only','');f.setAttribute('math-virtual-keyboard-policy','manual');
   f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.className='math-preview';f.value=latex;
@@ -100,7 +136,7 @@ function smallKey(container,label,action,title){
 }
 function renderNotation(keys){
   const tabs=$('notationTabs');tabs.replaceChildren();
-  for(const [id,label] of [['Latin','ABC'],['Greek','αβγ'],['Modifiers','x̂'],['Types','Types']]){
+  for(const [id,label] of [['Latin','abc'],['Greek','αβγ'],['Modifiers','x̂'],['Types','Types']]){
     smallKey(tabs,label,()=>{alphabet=id;render()});
     tabs.lastChild.className=alphabet===id?'on':'';
   }
@@ -139,7 +175,7 @@ $('resetAll').onclick=()=>{
   if(busy){status('Finish or cancel the calculation before resetting.');return}
   if(!window.confirm('Reset everything? All notebook lines, variables, saved relationships, assumptions and settings will be permanently deleted. This cannot be undone.'))return;
   stopWorker('Reset');
-  vars=[];rules=[];theme='dark';mode='Symbolic';alphabet='Latin';upper=false;
+  vars=[];rules=[];theme='dark';mode='Math';moreMode='Calculus';alphabet='Latin';upper=false;
   try{localStorage.removeItem('symbolic-v1');localStorage.removeItem('symbolic-v1-pre-atomic');localStorage.removeItem('symbolic-v1-pre-line-scope')}catch{status('Local storage unavailable.')}
   $('paper').replaceChildren();active=null;$('panel').hidden=false;$('toggle').textContent='Hide keys';applyTheme();line('');render();save();status('Notebook reset.');
 };
