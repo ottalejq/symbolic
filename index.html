@@ -1,13 +1,13 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#141821"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><style>
-*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#172033;background:#f6f7fa;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #ddd}h1{font-size:20px;margin:0 auto 0 4px}button,input,select{font:inherit}button{border:1px solid #dce0e7;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#243d75;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #edf0f5;padding:12px 0}article.active{border-left:3px solid #4169ae;padding-left:6px}article span{color:#8790a0;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#e4edff}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#e8eef9;border-color:#d6e0f2;color:#243d75}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#596579;padding:4px 10px;min-height:22px}dialog{border:1px solid #ddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#17203355}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #dce0e7;border-radius:10px;padding:6px;margin:8px 0;background:#f6f7fa}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#e8eef9;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#a52a30;margin:6px 0}.primary{background:#243d75;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#e8eef9;border:1px solid #d6e0f2;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#e8eef9}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#596579;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#1f1f1f;background:#f7f7f7;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #dddddd}h1{font-size:20px;margin:0 auto 0 4px}button,input,select{font:inherit}button{border:1px solid #e0e0e0;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#3c3c3c;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f0f0;padding:12px 0}article.active{border-left:3px solid #656565;padding-left:6px}article span{color:#8f8f8f;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#ececec}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #dddddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#eeeeee;border-color:#dfdfdf;color:#3c3c3c}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#646464;padding:4px 10px;min-height:22px}dialog{border:1px solid #dddddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#1f1f1f55}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #e0e0e0;border-radius:10px;padding:6px;margin:8px 0;background:#f7f7f7}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#eeeeee;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#454545;margin:6px 0}.primary{background:#3c3c3c;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#eeeeee;border:1px solid #dfdfdf;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#eeeeee}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#646464;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
 
-:root{color-scheme:dark;--bg:#141821;--paper:#1a202b;--text:#edf1fa;--muted:#a9b5c8;--line:#343e50;--key:#252e3d;--accent:#6688d0;--active:#354b75;--variable:#273957;--variable-text:#dbe8ff;--selected:#222e42;--error:#ff9e9e;--highlight:#385377}
-:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fa;--paper:#fff;--text:#172033;--muted:#596579;--line:#dce0e7;--key:#fff;--accent:#4169ae;--active:#243d75;--variable:#e8eef9;--variable-text:#243d75;--selected:#f5f8fe;--error:#a52a30;--highlight:#e4edff}
+:root{color-scheme:dark;--bg:#000;--paper:#000;--text:#fff;--muted:#aaa;--line:#393939;--key:#141414;--accent:#fff;--active:#fff;--active-text:#000;--variable:#202020;--variable-text:#fff;--selected:#171717;--error:#fff;--highlight:#555}
+:root[data-theme="light"]{color-scheme:light;--bg:#fff;--paper:#fff;--text:#000;--muted:#555;--line:#ccc;--key:#f5f5f5;--accent:#000;--active:#000;--active-text:#fff;--variable:#ededed;--variable-text:#000;--selected:#eee;--error:#000;--highlight:#ccc}
 body{background:var(--bg);color:var(--text)}header,footer{border-color:var(--line)}main{background:var(--paper);min-height:0}article{border-color:var(--line)}article.active{border-left-color:var(--accent);background:var(--selected)}article span,#status,.section-label{color:var(--muted)}
-button,input,select{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:#fff;border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button,input,select{color:var(--text);background:var(--key);border:1px solid var(--line)}button.on,.primary{background:var(--active);color:#ffffff;border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .variable-keys button,.modifier-grid button,.target-grid button,.variable-library .saved-symbol{background:var(--variable);border-color:var(--line);color:var(--variable-text)}
 math-field{color:inherit;background:transparent;--caret-color:var(--accent);--selection-background-color:var(--highlight);--selection-color:var(--text);--contains-highlight-background-color:var(--highlight)}
-.math-preview{--caret-color:transparent}.composer{background:var(--bg);border-color:var(--line)}dialog{background:var(--paper);color:var(--text);border-color:var(--line)}dialog::backdrop{background:#0008}button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}.dialog-error{color:var(--error)}
+.math-preview{--caret-color:transparent}.composer{background:var(--bg);border-color:var(--line)}dialog{background:var(--paper);color:var(--text);border-color:var(--line)}dialog::backdrop{background:#00000088}button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}.dialog-error{color:var(--error)}
 .variable-library .saved-symbol{gap:4px;padding:2px 3px 2px 8px}.delete-variable{min-width:30px;min-height:30px;padding:2px 6px;border:0;background:transparent;color:var(--error);font-size:20px;line-height:1}.theme-toggle{min-width:36px;padding:5px;font-size:19px}
 .variable-type{display:flex;align-items:center;gap:8px;margin:6px 0}.variable-type select{flex:1;min-width:0;border-radius:8px;padding:8px}.shape-fields{display:flex;gap:8px;margin:4px 0}.shape-fields[hidden],.shape-fields label[hidden]{display:none}.shape-fields label{flex:1;min-width:0;font-size:12px;color:var(--muted)}.shape-fields input{margin:3px 0;padding:7px;border-radius:7px}.shape-tag{font-size:10px;color:var(--muted);white-space:nowrap}nav button{padding:8px 3px;font-size:14px}
 .rule-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}.rule-row{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0}.rule-row label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:auto}.rule-row input{width:auto;margin:0;accent-color:var(--accent);flex:none}.rule-row .math-preview{font-size:19px;flex:none}.rule-row button{flex:none}.rule-tools{display:flex;gap:6px;margin:8px 0}.rule-tools button{flex:1}.rule-note{font-size:12px;color:var(--muted);margin:8px 0}.rule-select{width:100%;padding:8px;border-radius:8px}
@@ -35,11 +35,22 @@ header{padding:6px 8px;padding-top:max(8px,env(safe-area-inset-top))}
 #editorNav{padding:4px 8px 5px;gap:4px}
 #editorNav button{flex:1;min-width:0;padding:5px 4px;font-size:15px}
 #editorNav #newline,#editorNav #remove{flex:2.1;white-space:nowrap;font-size:13px}
-</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="total_diff">Total differential</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div id="panel"><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><nav id="tabs" aria-label="Keyboard modes"></nav><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div><div class="bar" id="editorNav" aria-label="Line editing"><button id="left" aria-label="Previous character" title="Previous character">←</button><button id="right" aria-label="Next character" title="Next character">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del" aria-label="Backspace" title="Backspace">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div></footer><dialog id="targetDialog">
-  <div class="dialog-head"><h2 id="targetTitle">Choose variable</h2><button type="button" id="cancelTarget">Cancel</button></div>
-  <div class="target-grid" id="targetKeys"></div>
 
-</dialog><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><dialog id="deriveDialog"><div class="dialog-head"><h2 id="deriveTitle"></h2><button id="deriveCancel" type="button">Cancel</button></div><div id="deriveBody"></div><button id="deriveOK" class="primary" type="button">Continue</button></dialog><script>
+/* Six fixed actions; options temporarily replace the keyboard. */
+#actions{flex-wrap:wrap;overflow:visible;gap:4px;padding:4px 6px}
+#actions button{flex:1 1 auto;padding:5px 5px;font-size:12px;min-height:36px}
+#cancelCAS{flex:1 0 100%!important}
+#operationPanel{border-top:1px solid var(--line);padding:6px 8px;max-height:40dvh;overflow:auto}
+#operationPanel[hidden],footer[data-picking] #panel,footer[data-picking] #editorNav{display:none}
+.operation-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.operation-head strong{font-size:14px}
+.operation-head button{padding:5px 9px}
+#targetKeys{margin:6px 0 0;max-height:none;gap:5px}
+#targetKeys button{min-height:40px}
+#targetKeys .choice-option{flex:1 1 auto;font-size:14px;padding:6px 8px;background:var(--key);color:var(--text)}
+.rule-order{font-size:12px;font-weight:600;min-width:1em}
+math-field{--primary-color:var(--text);--smart-fence-color:var(--muted);--placeholder-color:var(--muted);--correct-color:var(--text);--incorrect-color:var(--text);--latex-color:var(--text);--accent-color:var(--accent)}
+</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀︎</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions" aria-label="Mathematical operations"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="rewrite">Rewrite</button><button id="cancelCAS" hidden>Cancel calculation</button></div><section id="operationPanel" hidden aria-label="Operation options"><div class="operation-head"><strong id="targetTitle"></strong><button type="button" id="cancelTarget">Cancel</button></div><div class="target-grid" id="targetKeys"></div></section><div id="panel"><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><nav id="tabs" aria-label="Keyboard modes"></nav><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div><div class="bar" id="editorNav" aria-label="Line editing"><button id="left" aria-label="Previous character" title="Previous character">←</button><button id="right" aria-label="Next character" title="Next character">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del" aria-label="Backspace" title="Backspace">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div></footer><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><dialog id="deriveDialog"><div class="dialog-head"><h2 id="deriveTitle"></h2><button id="deriveCancel" type="button">Cancel</button></div><div id="deriveBody"></div><button id="deriveOK" class="primary" type="button">Continue</button></dialog><script>
 window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=Array.isArray(saved.vars)?saved.vars:[],active=null,mode='Math';
 // Keep one recovery copy before migrating older untagged notebook data.
 try{if(Array.isArray(saved.vars)&&saved.vars.some(v=>!v.id)&&!localStorage.getItem('symbolic-v1-pre-atomic'))localStorage.setItem('symbolic-v1-pre-atomic',JSON.stringify(saved))}catch{}
@@ -50,10 +61,10 @@ let restoring=true,definitionRevision=0,stateKey='';
 let theme=saved.theme==='light'?'light':'dark';
 function applyTheme(){
   document.documentElement.dataset.theme=theme;
-  $('theme').textContent=theme==='dark'?'☀':'☾';
+  $('theme').textContent=theme==='dark'?'☀︎':'☾';
   $('theme').title=theme==='dark'?'Switch to light mode':'Switch to dark mode';
   $('theme').setAttribute('aria-label',$('theme').title);
-  document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#141821':'#f6f7fa';
+  document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#000000':'#ffffff';
 }
 $('theme').onpointerdown=e=>e.preventDefault();$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';applyTheme();save()};
 applyTheme();
@@ -194,23 +205,38 @@ function matrixConstant(type){
   };
   dlg.showModal();
 }
-function chooseVariable(m,expressions,op,exclude=null){
-  const dlg=$('targetDialog'),keys=$('targetKeys');
+function inlineChoice(title,build){
+  const panel=$('operationPanel'),keys=$('targetKeys'),footer=panel.parentElement;
   return new Promise(resolve=>{
-    keys.replaceChildren();
-    $('targetTitle').textContent={solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to',dependent:'Dependent variable (e.g. y)',independent:'Independent variable (e.g. x)'}[op];
+    keys.replaceChildren();$('targetTitle').textContent=title;
+    const finish=value=>{
+      panel.hidden=true;delete footer.dataset.picking;$('toggle').disabled=false;
+      document.removeEventListener('keydown',escape);resolve(value);
+    };
+    const escape=e=>{if(e.key==='Escape'){e.preventDefault();finish(null)}};
+    $('cancelTarget').onclick=()=>finish(null);
+    build(keys,finish);
+    footer.dataset.picking='';panel.hidden=false;$('toggle').disabled=true;
+    document.addEventListener('keydown',escape);
+  });
+}
+function optionButton(keys,label,action){
+  smallKey(keys,label,action);keys.lastChild.className='choice-option';
+}
+function chooseOperation(title,options){
+  return inlineChoice(title,(keys,finish)=>{
+    for(const [value,label] of options)optionButton(keys,label,()=>finish(value));
+  });
+}
+function chooseVariable(m,expressions,op,exclude=null,extra=[]){
+  return inlineChoice({solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to',dependent:'Dependent variable',independent:'Independent variable'}[op],(keys,finish)=>{
     const used=v=>expressions.some(s=>tokens(s).some(t=>t.value===macro(v)));
     const ordered=m.filter(v=>v.alias!==exclude&&!v.deleted&&(['solve','diff'].includes(op)||!v.kind||v.kind==='scalar')).sort((a,b)=>Number(used(b))-Number(used(a)));
-    for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.alias)));
-    // A plain unregistered letter is a local CAS unknown only when it occurs
-    // in the expression. No manual target can revive a removed declaration.
+    for(const v of ordered)keys.append(mathButton(v.latex,()=>finish(v.alias)));
     for(const v of availableSymbols(expressions).filter(v=>v.name!==exclude&&!ordered.some(o=>o.alias===v.name)&&!m.some(o=>o.latex===v.latex)))
-      keys.append(mathButton(v.latex,()=>dlg.close(v.name)));
-    if(!keys.children.length)note(keys,['integrate','dependent','independent'].includes(op)?'This operation requires a scalar variable.':'Write and Define a variable on a notebook line first.');
-    dlg.returnValue='';
-    $('cancelTarget').onclick=()=>dlg.close('');
-    dlg.addEventListener('close',()=>resolve(dlg.returnValue||null),{once:true});
-    dlg.showModal();
+      keys.append(mathButton(v.latex,()=>finish(v.name)));
+    if(!keys.children.length&&!extra.length)note(keys,['integrate','dependent','independent'].includes(op)?'This operation requires a scalar variable.':'Write and Define a variable on a notebook line first.');
+    for(const [value,label] of extra)optionButton(keys,label,()=>finish(value));
   });
 }
 // A stable, private MathLive macro is an atomic symbol with arbitrary rendered notation.
@@ -495,7 +521,7 @@ function declarationPlan(raw){
       }
       const equality=named?'=':({'\\lt':'<','\\gt':'>','≤':'\\le','≥':'\\ge','≠':'\\ne'}[rel]||rel);
       rule={latex:left+equality+rhs,patterns,condition:''};
-      rewritten=left+(named?':=':rel)+rhs;message='Relationship saved. Use Substitute or Transform.';
+      rewritten=left+(named?':=':rel)+rhs;message='Relationship saved. Use Rewrite.';
     }
   }else{
     const call=functionParts(text);
@@ -672,30 +698,34 @@ function defineRule(latex){
     return ()=>({latex,patterns:choices.read().map(x=>x.name),condition:condition.value===''?'':entries[Number(condition.value)].latex});
   },'Save');
 }
-function ruleChoices(op){
-  return deriveDialog(op==='transform'?'Apply a rule':'Substitute definitions',body=>{
-    const entries=rules.filter(r=>!missingReference(r.latex,r.condition)&&(op==='transform'||!r.patterns.length||r.latex.startsWith('\\svapply '))).map(r=>({...r}));
-    if(!entries.length)note(body,'No usable relationships. Define referenced variables and save a relationship first.');
-    else note(body,op==='transform'?'Choose one rule.':'Choose definitions to apply once, in saved order.');
-    const {items,read}=checklist(body,entries);
+function ruleChoices(){
+  return deriveDialog('Apply relationships',body=>{
+    const entries=rules.filter(r=>!missingReference(r.latex,r.condition));
+    if(!entries.length)note(body,'No usable relationships. Define a relationship first.');
+    else note(body,'Choose rules in the order you want to apply them.');
+    const {items}=checklist(body,entries),order=[];
     for(const item of items){
-      if(op==='transform'){item.input.type='radio';item.input.name='derive-rule'}
+      const number=document.createElement('span');number.className='rule-order';item.row.prepend(number);item.number=number;
+      item.input.onchange=()=>{
+        const index=order.indexOf(item);
+        if(item.input.checked&&index<0)order.push(item);else if(!item.input.checked&&index>=0)order.splice(index,1);
+        for(const x of items)x.number.textContent=order.includes(x)?String(order.indexOf(x)+1):'';
+      };
       if(item.entry.patterns.length){const tag=document.createElement('small');tag.textContent='Pattern';item.row.append(tag)}
       if(item.entry.condition){const tag=mathPreview(item.entry.condition);tag.title='Required condition';item.row.append(tag)}
     }
-    return ()=>{const chosen=read();return chosen.length?chosen:undefined};
+    return ()=>order.length?order.map(item=>item.entry):undefined;
   },'Apply');
 }
-$('rulesManage').onclick=()=>{
-  if(busy)return;
-  deriveDialog('Saved relationships',body=>{
-    if(!rules.length)note(body,'Write a relationship on a notebook line, then press Define or Save rule.');
+function manageRules(){
+  return deriveDialog('Saved relationships',body=>{
+    if(!rules.length)note(body,'Write a relationship on a notebook line, then press Define.');
     const {items}=checklist(body,rules);
     for(const item of items){item.input.remove();if(item.entry.patterns.length)note(item.row,'Pattern');if(item.entry.condition)item.row.append(mathPreview(item.entry.condition));
       const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{for(const f of fields()){const d=f.definition;if(d?.rule&&JSON.stringify(atomizeRules([d.rule])[0])===JSON.stringify(item.entry)){d.rule=null;if(!d.contributions.length)f.definition=null}}item.row.remove();save()};item.row.append(b)}
     return ()=>true;
   },'Done');
-};
+}
 async function chooseSystem(){
   const equations=await deriveDialog('Choose equations',body=>{
     note(body,'Select the notebook lines that form the system.');
@@ -752,41 +782,67 @@ function calculate(request){
 $('cancelCAS').onclick=()=>stopWorker('Calculation cancelled.');
 for(const b of actions)b.onclick=async()=>{
   if(busy)return;
-  syncDefinitions();
-  setBusy(true);
+  syncDefinitions();setBusy(true);
   try{
-    const revision=definitionRevision;
-    const source=active,raw=source?.value;
-    if(!raw&&b.dataset.op!=='system')throw Error('Enter an expression first.');
-    const m=mapping(),op=b.dataset.op,latex=atomize(raw||'');
+    const revision=definitionRevision,source=active,raw=source?.value||'',latex=atomize(raw),m=mapping();
+    const checkSource=()=>{if(!fields().includes(source)||source.value!==raw||active!==source||revision!==definitionRevision)throw Error('Notebook changed. Choose the operation again.')};
+    const primary=b.dataset.op;let op=primary,target=null,dependent=null;
+    if(!raw&&!['solve','rewrite'].includes(primary))throw Error('Enter an expression first.');
+    if(primary==='simplify'){
+      op=await chooseOperation('Simplify to',[['simplify','Automatic'],['expand','Expanded'],['factor','Factored'],['collect','Collected'],['evaluate','Evaluated only']]);
+      if(!op)return;
+    }else if(primary==='define'&&!assignment(cleanNotation(raw))&&relationLine(latex)){
+      op=await chooseOperation('Define relationship',[['define','Register'],['rule','Rule options']]);
+      if(!op)return;
+    }else if(primary==='diff'){
+      target=await chooseVariable(m,[latex],'diff',null,[['@all','All · differential']]);
+      if(!target)return;
+      if(target==='@all'){op='total_diff';target=null}
+    }else if(primary==='solve'){
+      if(!raw)op='system';
+      else{
+        const ode=relationLine(latex)&&tokens(latex).some(t=>t.value==='\\svdiffop');
+        const pick=await chooseVariable(m,[latex],ode?'dependent':'solve',null,[['@system','System'],[ode?'@equation':'@ode',ode?'Equation':'ODE']]);
+        if(!pick)return;
+        if(pick==='@system')op='system';
+        else if(pick==='@ode'){op='ode'}
+        else if(pick==='@equation'){op='solve'}
+        else if(ode){op='ode';dependent=pick}
+        else{op='solve';target=pick}
+      }
+    }else if(primary==='rewrite'){
+      const choice=await chooseOperation('Rewrite',[['transform','Apply rules'],['manage','Manage rules']]);
+      if(!choice)return;
+      if(choice==='manage'){await manageRules();return}
+      op='transform';
+    }
+    checkSource();
+    if(!raw&&op!=='system')throw Error('Enter an expression first.');
     const request={op,latex,variables:requestVariables()};
     if(['diff','total_diff'].includes(op))request.assignments=calculusAssignments();
     if(!['define','system'].includes(op)&&missingReference(latex))throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
-    if(op==='define'){await defineInline(source,raw);return;}else if(op==='rule'){
+    if(op==='define'){await defineInline(source,raw);return}
+    if(op==='rule'){
       if(!relationLine(latex))throw Error('Write an equality or inequality first.');
-      const rule=await defineRule(latex);if(!rule)return;
+      const rule=await defineRule(latex);if(!rule)return;checkSource();
       $('cancelCAS').hidden=false;
       await calculate({...request,op:'validate_rule',rule});
-      if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision)throw Error('Notebook definitions changed; rule discarded.');
-      attachDefinition(source,source.definition?.contributions||[],rule);
-      save();status('Relationship saved. Use Substitute or Transform to apply it.');return;
-    }else if(op==='substitute'||op==='transform'){
-      request.rules=await ruleChoices(op);if(!request.rules)return;
+      checkSource();attachDefinition(source,source.definition?.contributions||[],rule);
+      save();status('Relationship saved. Use Rewrite to apply it.');return;
+    }else if(op==='transform'){
+      request.rules=await ruleChoices();if(!request.rules)return;
     }else if(op==='collect'){
       const chosen=await chooseOneLine('Collect by expression',notebookEntries().filter(x=>x.f!==source&&!relationLine(x.latex)));
       if(!chosen)return;request.collect=chosen.latex;
     }else if(op==='system'){
       const chosen=await chooseSystem();if(!chosen)return;Object.assign(request,chosen);request.latex=chosen.equations[0];
     }else if(['solve','diff','integrate'].includes(op)){
-      request.target=await chooseVariable(m,[latex],op);
-      if(!request.target)return;
+      request.target=target||await chooseVariable(m,[latex],op);if(!request.target)return;
     }else if(op==='ode'){
-      request.dependent=await chooseVariable(m,[latex],'dependent');
-      if(!request.dependent)return;
-      request.independent=await chooseVariable(m,[latex],'independent',request.dependent);
-      if(!request.independent)return;
+      request.dependent=dependent||await chooseVariable(m,[latex],'dependent');if(!request.dependent)return;
+      request.independent=await chooseVariable(m,[latex],'independent',request.dependent);if(!request.independent)return;
     }
-    if(revision!==definitionRevision)throw Error('Notebook definitions changed. Try again.');
+    checkSource();
     if(missingReference(latex)&&op!=='system')throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     $('cancelCAS').hidden=false;
     const results=await calculate(request);
