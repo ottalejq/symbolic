@@ -11,24 +11,19 @@ math-field{color:inherit;background:transparent;--caret-color:var(--accent);--se
 .variable-library .saved-symbol{gap:4px;padding:2px 3px 2px 8px}.delete-variable{min-width:30px;min-height:30px;padding:2px 6px;border:0;background:transparent;color:var(--error);font-size:20px;line-height:1}.theme-toggle{min-width:36px;padding:5px;font-size:19px}
 .variable-type{display:flex;align-items:center;gap:8px;margin:6px 0}.variable-type select{flex:1;min-width:0;border-radius:8px;padding:8px}.shape-fields{display:flex;gap:8px;margin:4px 0}.shape-fields[hidden],.shape-fields label[hidden]{display:none}.shape-fields label{flex:1;min-width:0;font-size:12px;color:var(--muted)}.shape-fields input{margin:3px 0;padding:7px;border-radius:7px}.shape-tag{font-size:10px;color:var(--muted);white-space:nowrap}nav button{padding:8px 3px;font-size:14px}
 .rule-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}.rule-row{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0}.rule-row label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:auto}.rule-row input{width:auto;margin:0;accent-color:var(--accent);flex:none}.rule-row .math-preview{font-size:19px;flex:none}.rule-row button{flex:none}.rule-tools{display:flex;gap:6px;margin:8px 0}.rule-tools button{flex:1}.rule-note{font-size:12px;color:var(--muted);margin:8px 0}.rule-select{width:100%;padding:8px;border-radius:8px}
-.danger{color:var(--error);border-color:var(--error);width:100%;margin-top:8px}.notation-tabs{display:flex;gap:4px;padding:0 8px 6px;overflow:auto}.notation-tabs button{flex:1;white-space:nowrap;padding:5px 7px;font-size:13px}.notation-tabs[hidden]{display:none}.keys.notation{grid-template-columns:repeat(7,minmax(0,1fr))}.keys.notation button{min-height:34px;padding:4px 1px;font-size:17px}
-</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="manage">Variables</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div></footer><dialog id="variables">
-  <div class="dialog-head"><h2>Variables</h2><button type="button" id="closevars">Done</button></div>
-  <div class="section-label">Saved variables</div><div class="variable-library" id="varlist"></div>
-  <p class="rule-note">Write a symbol or mathematical declaration on a notebook line, then tap Define.</p>
-  <div class="dialog-error" role="status" id="varError"></div>
-  <button type="button" class="danger" id="resetAll">Reset everything…</button>
-</dialog>
-<dialog id="targetDialog">
+article.defined>span{color:var(--accent);font-weight:700}#resetAll{color:var(--error)}.notation-tabs{display:flex;gap:4px;padding:0 8px 6px;overflow:auto}.notation-tabs button{flex:1;white-space:nowrap;padding:5px 7px;font-size:13px}.notation-tabs[hidden]{display:none}.keys.notation{grid-template-columns:repeat(7,minmax(0,1fr))}.keys.notation button{min-height:34px;padding:4px 1px;font-size:17px}
+</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="ode">Solve ODE</button><button data-op="evaluate">Evaluate</button><button data-op="rule">Save rule</button><button data-op="substitute">Substitute</button><button data-op="transform">Transform</button><button data-op="collect">Collect</button><button data-op="system">Solve system</button><button id="rulesManage">Rules</button><button id="cancelCAS" hidden>Cancel calculation</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div></footer><dialog id="targetDialog">
   <div class="dialog-head"><h2 id="targetTitle">Choose variable</h2><button type="button" id="cancelTarget">Cancel</button></div>
   <div class="target-grid" id="targetKeys"></div>
-  <form id="otherTarget" class="target-other"><input id="otherSymbol" type="text" autocapitalize="off" autocomplete="off" maxlength="1" pattern="[A-Za-z]" required placeholder="Other letter" aria-label="Other single-letter variable"><button>Use</button></form>
+
 </dialog><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><dialog id="deriveDialog"><div class="dialog-head"><h2 id="deriveTitle"></h2><button id="deriveCancel" type="button">Cancel</button></div><div id="deriveBody"></div><button id="deriveOK" class="primary" type="button">Continue</button></dialog><script>
-window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=saved.vars||[{name:'sigma_max',latex:'\\sigma_{\\mathrm{max}}'},{name:'F_axial',latex:'F_{\\mathrm{axial}}'},{name:'A_cross',latex:'A_{\\mathrm{cross}}'},{name:'x',latex:'x'},{name:'y',latex:'y'}],active=null,mode='Symbolic';
+window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=Array.isArray(saved.vars)?saved.vars:[],active=null,mode='Symbolic';
 // Keep one recovery copy before migrating older untagged notebook data.
 try{if(Array.isArray(saved.vars)&&saved.vars.some(v=>!v.id)&&!localStorage.getItem('symbolic-v1-pre-atomic'))localStorage.setItem('symbolic-v1-pre-atomic',JSON.stringify(saved))}catch{}
+try{if(!Array.isArray(saved.declarations)&&Array.isArray(saved.vars)&&!localStorage.getItem('symbolic-v1-pre-line-scope'))localStorage.setItem('symbolic-v1-pre-line-scope',JSON.stringify(saved))}catch{}
 vars=vars.map((v,i)=>({...v,id:v.id||variableId(i)}));
 let rules=Array.isArray(saved.rules)?saved.rules:[];
+let restoring=true,definitionRevision=0,stateKey='';
 let theme=saved.theme==='light'?'light':'dark';
 function applyTheme(){
   document.documentElement.dataset.theme=theme;
@@ -39,7 +34,14 @@ function applyTheme(){
 }
 $('theme').onpointerdown=e=>e.preventDefault();$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';applyTheme();save()};
 applyTheme();
-const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,rules,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}'],['f(□)','\\svapply #?\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge']],Matrix:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(','('],[')',')'],['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']]};function render(){
+const fields=()=>[...$('paper').querySelectorAll('math-field')];
+function save(){
+  if(restoring)return;
+  syncDefinitions();
+  try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,theme,rules,lines:fields().map(f=>f.value),declarations:fields().map(f=>f.definition||null)}))}
+  catch{status('Local storage unavailable')}
+}
+function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true,definition=null){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);installMacros(f);f.value=atomize(value);if(definition&&normalized(definition.source)===normalized(value))f.definition={...definition,source:f.value};f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s,{format:'latex'});save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}'],['f(□)','\\svapply #?\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge']],Matrix:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(','('],[')',')'],['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']]};function render(){
   const tabs=$('tabs'),variableKeys=$('variableKeys'),keys=$('keys');
   tabs.replaceChildren();
   for(const [t,label] of [['Symbolic','Symbolic'],['Numbers','123'],['Advanced','Advanced'],['Matrix','Matrix'],['Notation','ABC']]){
@@ -55,7 +57,7 @@ const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){
   }
   const scroll=variableKeys.scrollLeft;
   variableKeys.replaceChildren();
-  variableKeys.hidden=mode==='Numbers';
+  variableKeys.hidden=mode==='Numbers'||!vars.some(v=>!v.deleted);
   if(mode!=='Numbers'){
     for(const v of vars.filter(v=>!v.deleted)){
       const b=mathButton(v.latex,()=>insert(macro(v)));
@@ -68,7 +70,7 @@ const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){
   $('notationTabs').hidden=mode!=='Notation';
   if(mode==='Notation'){renderNotation(keys);return}
   for(const [label,value] of tables[mode==='Symbolic'?'Operators':mode])key(keys,label,value);
-}function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('nextField').onclick=()=>command('moveToNextPlaceholder');$('del').onclick=()=>command('deleteBackward');$('prev').onclick=()=>select(fields()[Math.max(0,fields().indexOf(active)-1)]);$('next').onclick=()=>select(fields()[Math.min(fields().length-1,fields().indexOf(active)+1)]);$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);if(fs.length===1){active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=i+1);save()};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function mathPreview(latex){
+}function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('nextField').onclick=()=>command('moveToNextPlaceholder');$('del').onclick=()=>command('deleteBackward');$('prev').onclick=()=>select(fields()[Math.max(0,fields().indexOf(active)-1)]);$('next').onclick=()=>select(fields()[Math.min(fields().length-1,fields().indexOf(active)+1)]);$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);const wasDefined=!!active.definition;if(fs.length===1){active.definition=null;active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=i+1);save();if(wasDefined)status('Definition line removed. Keyboard updated.')};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function mathPreview(latex){
   const f=document.createElement('math-field');
   f.setAttribute('read-only','');f.setAttribute('math-virtual-keyboard-policy','manual');
   f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.className='math-preview';f.value=latex;
@@ -80,24 +82,6 @@ function mathButton(latex,action){
   b.setAttribute('aria-label',latex);b.append(mathPreview(latex));
   b.onpointerdown=e=>e.preventDefault();b.onclick=action;return b;
 }
-function varlist(){
-  $('varlist').replaceChildren();
-  for(const v of vars.filter(v=>!v.deleted)){
-    const s=document.createElement('span');s.className='saved-symbol';
-    s.append(mathPreview(v.latex));
-    const desc=variableDescription(v);
-    if(desc){const tag=document.createElement('span');tag.className='shape-tag';tag.textContent=desc;s.append(tag)}
-    const b=document.createElement('button');b.type='button';b.className='delete-variable';
-    b.textContent='×';b.setAttribute('aria-label','Remove variable '+v.latex);
-    b.title='Remove variable from library';
-    b.onclick=()=>{
-      v.deleted=true;varlist();render();save();
-      $('varError').textContent='Variable removed from keyboard. Existing equations are unchanged.';
-    };
-    s.append(b);$('varlist').append(s);
-  }
-}
-
 function variableShape(v){return (v.rows||'n')+'×'+(v.kind==='vector'?'1':v.cols||'n')}
 const validDimension=s=>/^(?:[1-9][0-9]*|[A-Za-z][A-Za-z0-9_]*)$/.test(s);
 function variableDescription(v){
@@ -151,14 +135,12 @@ function renderNotation(keys){
   }
   for(const [label,value,title] of symbols)smallKey(keys,label,()=>insert(value),title);
 }
-$('manage').onclick=()=>{varlist();$('varError').textContent='';$('variables').showModal()};
-$('closevars').onclick=()=>$('variables').close();
 $('resetAll').onclick=()=>{
-  if(busy){$('varError').textContent='Finish or cancel the calculation before resetting.';return}
+  if(busy){status('Finish or cancel the calculation before resetting.');return}
   if(!window.confirm('Reset everything? All notebook lines, variables, saved relationships, assumptions and settings will be permanently deleted. This cannot be undone.'))return;
-  $('variables').close();stopWorker('Reset');
+  stopWorker('Reset');
   vars=[];rules=[];theme='dark';mode='Symbolic';alphabet='Latin';upper=false;
-  try{localStorage.removeItem('symbolic-v1');localStorage.removeItem('symbolic-v1-pre-atomic')}catch{status('Local storage unavailable.')}
+  try{localStorage.removeItem('symbolic-v1');localStorage.removeItem('symbolic-v1-pre-atomic');localStorage.removeItem('symbolic-v1-pre-line-scope')}catch{status('Local storage unavailable.')}
   $('paper').replaceChildren();active=null;$('panel').hidden=false;$('toggle').textContent='Hide keys';applyTheme();line('');render();save();status('Notebook reset.');
 };
 function matrixConstant(type){
@@ -179,20 +161,24 @@ function matrixConstant(type){
 function chooseVariable(m,expressions,op,exclude=null){
   const dlg=$('targetDialog'),keys=$('targetKeys');
   return new Promise(resolve=>{
-    keys.replaceChildren();$('otherSymbol').value='';$('otherSymbol').setCustomValidity('');$('otherSymbol').oninput=()=>$('otherSymbol').setCustomValidity('');
+    keys.replaceChildren();
     $('targetTitle').textContent={solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to',dependent:'Dependent variable (e.g. y)',independent:'Independent variable (e.g. x)'}[op];
     const used=v=>expressions.some(s=>tokens(s).some(t=>t.value===macro(v)));
-    const ordered=m.filter(v=>v.alias!==exclude&&(!v.deleted||used(v))&&(op==='solve'||!v.kind||v.kind==='scalar')).sort((a,b)=>Number(used(b))-Number(used(a)));
+    const ordered=m.filter(v=>v.alias!==exclude&&!v.deleted&&(op==='solve'||!v.kind||v.kind==='scalar')).sort((a,b)=>Number(used(b))-Number(used(a)));
     for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.alias)));
+    // A plain unregistered letter is a local CAS unknown only when it occurs
+    // in the expression. No manual target can revive a removed declaration.
+    for(const v of availableSymbols(expressions).filter(v=>v.name!==exclude&&!ordered.some(o=>o.alias===v.name)&&!m.some(o=>o.latex===v.latex)))
+      keys.append(mathButton(v.latex,()=>dlg.close(v.name)));
+    if(!keys.children.length)note(keys,'Write and Define a variable on a notebook line first.');
     dlg.returnValue='';
     $('cancelTarget').onclick=()=>dlg.close('');
-    $('otherTarget').onsubmit=e=>{e.preventDefault();const letter=$('otherSymbol').value.trim();if(/^[A-Za-z]$/.test(letter)){const selected=m.find(v=>v.latex===letter&&(!v.deleted||used(v))&&(op==='solve'||!v.kind||v.kind==='scalar'))?.alias||letter;if(selected!==exclude)dlg.close(selected);else $('otherSymbol').setCustomValidity('Choose a different variable')}};
     dlg.addEventListener('close',()=>resolve(dlg.returnValue||null),{once:true});
     dlg.showModal();
   });
 }
 // A stable, private MathLive macro is an atomic symbol with arbitrary rendered notation.
-// Retired definitions stay available to old notebook lines, but disappear from the keyboard.
+// Retired IDs retain rendering only; their metadata and CAS access depend on live lines.
 function variableId(index){
   let suffix='';
   for(let n=index+1;n>0;n=Math.floor((n-1)/26))suffix=String.fromCharCode(97+(n-1)%26)+suffix;
@@ -344,7 +330,7 @@ function assignment(text){
 }
 function declarationPlan(raw){
   const text=cleanNotation(raw);
-  const staged=vars.map(v=>({...v,assumptions:{...v.assumptions}}));
+  const staged=vars.map(v=>({...v,assumptions:{...v.assumptions}})),contributions=[];
   function find(name){return staged.find(v=>normalized(v.latex)===normalized(unmacro(name,staged)))}
   function register(name,props={},explicit=false){
     const latex=cleanNotation(unmacro(name,staged)).trim();
@@ -358,6 +344,7 @@ function declarationPlan(raw){
     if((assumptions.positive&&(assumptions.negative||assumptions.nonpositive))||(assumptions.negative&&assumptions.nonnegative)||(assumptions.nonnegative&&assumptions.nonpositive&&assumptions.nonzero))throw Error('These assumptions contradict an existing declaration.');
     Object.assign(v,props,{kind:next,assumptions,deleted:false});
     if(explicit)v.declared=true;
+    contributions.push({id:v.id,props:{...props,...(explicit?{declared:true}:{})}});
     return v;
   }
   const member=splitAt(text,['\\in','∈']);
@@ -414,14 +401,78 @@ function declarationPlan(raw){
     if(call){const f=register(call.name,{function:true});const args=call.args.map(arg=>register(arg));rewritten=macro(f)+'\\left('+args.map(macro).join(',')+'\\right)';message='Function registered.'}
     else{const declared=splitNames(text).map(n=>register(n));rewritten=declared.map(macro).join(',');message='Variable registered.'}
   }
-  return {staged,rewritten,rule,message};
+  return {staged,rewritten,rule,message,contributions};
 }
-function requestVariables(library=vars){return library.map(v=>({id:v.id,alias:alias(v),kind:v.kind||'scalar',rows:v.rows,cols:v.cols,assumptions:v.assumptions,function:v.function,domain:v.domain,symmetric:v.symmetric}))}
+function requestVariables(library=vars){return library.filter(v=>!v.deleted).map(v=>({id:v.id,alias:alias(v),kind:v.kind||'scalar',rows:v.rows,cols:v.cols,assumptions:v.assumptions,function:v.function,domain:v.domain,symmetric:v.symmetric}))}
 function atomizeRules(list){
   return list.map(r=>({...r,latex:atomize(r.latex),condition:r.condition?atomize(r.condition):'',patterns:(r.patterns||[]).map(name=>vars.find(v=>v.latex===name)?alias(vars.find(v=>v.latex===name)):name)}));
 }
+
+// The notebook is the single source of truth. Private IDs are retained for
+// rendering historical expressions, never for retaining deleted declarations.
+function missingReference(...expressions){
+  const retired=new Set(vars.filter(v=>v.deleted).map(macro));
+  return expressions.some(s=>tokens(s||'').some(t=>retired.has(t.value)));
+}
+function syncDefinitions(){
+  const all=fields(),byId=new Map(vars.map(v=>[v.id,{id:v.id,latex:v.latex,kind:'scalar',assumptions:{},deleted:true}]));
+  const contributions=[],savedRules=[];let invalidated=false;
+  for(const f of all){
+    let d=f.definition;
+    if(d&&normalized(d.source)!==normalized(f.value)){f.definition=null;d=null;invalidated=true}
+    f.parentElement.classList.toggle('defined',!!d);
+    f.parentElement.firstChild.title=d?'Definition line · edit or delete to remove':'';
+    if(!d)continue;
+    for(const entry of d.contributions||[])contributions.push(entry);
+    if(d.rule)savedRules.push(d.rule);
+  }
+  const matrixIds=new Set(contributions.filter(x=>x.props.kind==='matrix'&&x.props.rows===x.props.cols).map(x=>x.id));
+  for(const {id,props} of contributions){
+    const v=byId.get(id);
+    if(!v||props.symmetric&&!matrixIds.has(id))continue;
+    const assumptions={...v.assumptions,...props.assumptions};
+    Object.assign(v,props,{assumptions,deleted:false});
+  }
+  vars=[...byId.values()];
+  rules=atomizeRules(savedRules).filter((r,i,a)=>a.findIndex(x=>JSON.stringify(x)===JSON.stringify(r))===i);
+  const next=JSON.stringify({vars,rules});
+  if(next!==stateKey){stateKey=next;definitionRevision++;if(!restoring)render()}
+  if(invalidated&&!restoring)status('Definition changed. Press Define again to register it.');
+}
+function attachDefinition(source,contributions,rule=null){
+  source.definition={source:source.value,contributions,rule};
+}
+// Older notebooks had no source ownership. Recover only declarations that
+// agree with the old metadata and lines that match an actually saved rule.
+function migrateDefinitions(legacyVars,legacyRules){
+  const old=new Map(legacyVars.filter(v=>!v.deleted).map(v=>[v.id,v]));
+  const usedRules=new Set();
+  const ruleKey=text=>{
+    const clean=cleanNotation(text),a=assignment(clean);
+    return normalized(atomize(a?a[0]+'='+a[1]:clean));
+  };
+  const keys=legacyRules.map(r=>ruleKey(r.latex));
+  function agrees(entry){
+    const v=old.get(entry.id);if(!v)return false;
+    return Object.entries(entry.props).every(([k,val])=>k==='declared'||(k==='assumptions'?Object.keys(val).every(flag=>v.assumptions?.[flag]===val[flag]):v[k]===val));
+  }
+  for(const f of fields()){
+    const raw=f.value;if(!raw)continue;
+    const ruleIndex=keys.findIndex((key,i)=>!usedRules.has(i)&&key===ruleKey(raw));
+    const rule=ruleIndex<0?null:legacyRules[ruleIndex];
+    let plan=null;try{plan=declarationPlan(raw)}catch{}
+    let contributions=[];
+    if(plan&&(!plan.rule||rule)&&plan.contributions.every(agrees))contributions=plan.contributions.filter(e=>e.props.kind||e.props.symmetric||!['matrix','vector'].includes(old.get(e.id)?.kind));
+    // A prior standalone symbol line may come from the old visual composer.
+    // Its type is only recovered from an explicit type declaration, not usage.
+    if(contributions.length||rule){
+      attachDefinition(f,contributions,rule);
+      if(rule)usedRules.add(ruleIndex);
+    }
+  }
+}
 async function defineInline(source,raw){
-  const plan=declarationPlan(raw);
+  const revision=definitionRevision,plan=declarationPlan(raw);
   // Validate the proposed state before committing anything. Type-only
   // declarations are local and do not need to start the CAS.
   if(plan.rule){
@@ -431,13 +482,12 @@ async function defineInline(source,raw){
     await calculate({op:'validate_rule',latex:rule.latex,rule,variables:requestVariables(plan.staged)});
     plan.rule=rule;
   }
-  if(!fields().includes(source)||source.value!==raw)throw Error('Expression changed; declaration discarded.');
+  if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision)throw Error('Notebook definitions changed; declaration discarded.');
   vars=plan.staged;
-  rules=atomizeRules(rules);
-  if(plan.rule&&!rules.some(r=>JSON.stringify(r)===JSON.stringify(plan.rule)))rules.push(plan.rule);
   for(const f of fields())installMacros(f);
   source.value=atomize(plan.rewritten);
-  select(source,false);render();save();status(plan.message);
+  attachDefinition(source,plan.contributions,plan.rule);
+  select(source,false);save();status(plan.message);
 }
 function deriveDialog(title,setup,ok='Continue'){
   return new Promise(resolve=>{
@@ -463,8 +513,8 @@ function checklist(body,entries,selected=()=>false){
 }
 function availableSymbols(expressions,scalarOnly=true){
   const ts=expressions.flatMap(s=>tokens(s).map(t=>t.value));
-  const result=mapping().filter(v=>(!scalarOnly||!v.kind||v.kind==='scalar')&&ts.includes(macro(v))).map(v=>({latex:v.latex,name:v.alias}));
-  for(const t of new Set(ts.filter(t=>/^[A-Za-z]$/.test(t))))if(!result.some(v=>v.name===t))result.push({latex:t,name:t});
+  const result=mapping().filter(v=>!v.deleted&&(!scalarOnly||!v.kind||v.kind==='scalar')&&ts.includes(macro(v))).map(v=>({latex:v.latex,name:v.alias}));
+  for(const t of new Set(ts.filter(t=>/^[A-Za-z]$/.test(t))))if(!result.some(v=>v.name===t)&&!vars.some(v=>v.deleted&&v.latex===t))result.push({latex:t,name:t});
   return result;
 }
 function notebookEntries(){return fields().map((f,i)=>({latex:atomize(f.value),label:'Line '+(i+1),f})).filter(x=>x.latex.trim())}
@@ -493,8 +543,8 @@ function defineRule(latex){
 }
 function ruleChoices(op){
   return deriveDialog(op==='transform'?'Apply a rule':'Substitute definitions',body=>{
-    const entries=rules.filter(r=>op==='transform'||!r.patterns.length||r.latex.startsWith('\\svapply ')).map(r=>({...r}));
-    if(!entries.length)note(body,'No saved relationships. Write an equation and press Define or Save rule first.');
+    const entries=rules.filter(r=>!missingReference(r.latex,r.condition)&&(op==='transform'||!r.patterns.length||r.latex.startsWith('\\svapply '))).map(r=>({...r}));
+    if(!entries.length)note(body,'No usable relationships. Define referenced variables and save a relationship first.');
     else note(body,op==='transform'?'Choose one rule.':'Choose definitions to apply once, in saved order.');
     const {items,read}=checklist(body,entries);
     for(const item of items){
@@ -511,7 +561,7 @@ $('rulesManage').onclick=()=>{
     if(!rules.length)note(body,'Write a relationship on a notebook line, then press Define or Save rule.');
     const {items}=checklist(body,rules);
     for(const item of items){item.input.remove();if(item.entry.patterns.length)note(item.row,'Pattern');if(item.entry.condition)item.row.append(mathPreview(item.entry.condition));
-      const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{rules=rules.filter(r=>r!==item.entry);item.row.remove();save()};item.row.append(b)}
+      const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{for(const f of fields()){const d=f.definition;if(d?.rule&&JSON.stringify(atomizeRules([d.rule])[0])===JSON.stringify(item.entry)){d.rule=null;if(!d.contributions.length)f.definition=null}}item.row.remove();save()};item.row.append(b)}
     return ()=>true;
   },'Done');
 };
@@ -557,6 +607,10 @@ function getWorker(){
   worker=w;return w;
 }
 function calculate(request){
+  const commands=new Set(request.variables.map(v=>'\\'+v.id));
+  const sources=[request.latex,request.collect,...(request.equations||[]),...(request.rules||[]).flatMap(r=>[r.latex,r.condition]),request.rule?.latex,request.rule?.condition];
+  const missing=sources.flatMap(x=>tokens(x||'')).find(t=>/^\\svvar[a-z]+$/.test(t.value)&&!commands.has(t.value));
+  if(missing)throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
   const w=getWorker();status('Preparing SymPy…');
   return new Promise((resolve,reject)=>{
     const id=++requestId;
@@ -567,18 +621,22 @@ function calculate(request){
 $('cancelCAS').onclick=()=>stopWorker('Calculation cancelled.');
 for(const b of actions)b.onclick=async()=>{
   if(busy)return;
+  syncDefinitions();
   setBusy(true);
   try{
+    const revision=definitionRevision;
     const source=active,raw=source?.value;
     if(!raw&&b.dataset.op!=='system')throw Error('Enter an expression first.');
     const m=mapping(),op=b.dataset.op,latex=atomize(raw||'');
     const request={op,latex,variables:requestVariables()};
+    if(!['define','system'].includes(op)&&missingReference(latex))throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     if(op==='define'){await defineInline(source,raw);return;}else if(op==='rule'){
       if(!relationLine(latex))throw Error('Write an equality or inequality first.');
       const rule=await defineRule(latex);if(!rule)return;
       $('cancelCAS').hidden=false;
       await calculate({...request,op:'validate_rule',rule});
-      if(!rules.some(r=>JSON.stringify(r)===JSON.stringify(rule)))rules.push(rule);
+      if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision)throw Error('Notebook definitions changed; rule discarded.');
+      attachDefinition(source,source.definition?.contributions||[],rule);
       save();status('Relationship saved. Use Substitute or Transform to apply it.');return;
     }else if(op==='substitute'||op==='transform'){
       request.rules=await ruleChoices(op);if(!request.rules)return;
@@ -596,15 +654,20 @@ for(const b of actions)b.onclick=async()=>{
       request.independent=await chooseVariable(m,[latex],'independent',request.dependent);
       if(!request.independent)return;
     }
+    if(revision!==definitionRevision)throw Error('Notebook definitions changed. Try again.');
+    if(missingReference(latex)&&op!=='system')throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     $('cancelCAS').hidden=false;
     const results=await calculate(request);
-    if(!fields().includes(source)||source.value!==raw){status('Expression changed; calculation result discarded.');return}
+    if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision){status('Notebook changed; calculation result discarded.');return}
     let after=source;
     for(const result of results)after=line(result,after);
     status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');
   }catch(e){status('Calculation failed: '+e.message)}
   finally{$('cancelCAS').hidden=true;setBusy(false)}
 };
-(saved.lines?.length?saved.lines:['']).forEach(s=>line(s,null,false));render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
+(saved.lines?.length?saved.lines:['']).forEach((s,i)=>line(s,null,false,saved.declarations?.[i]));
+if(!Array.isArray(saved.declarations))migrateDefinitions(vars,rules);
+syncDefinitions();restoring=false;render();save();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
+
 
 
