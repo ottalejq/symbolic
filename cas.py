@@ -959,7 +959,8 @@ def numerical_optimize(f,targets,constraints,payload,ctx,pr):
     conditions=[(explicit(g),eq) for g,eq in constraints]
     # Epigraph reformulation for positive weighted absolute-value terms,
     # including vector L1 penalties. SLSQP then solves a smooth constrained problem.
-    for term in sp.Add.make_args(sp.expand(f)):
+    f=sp.expand(f)
+    for term in sp.Add.make_args(f):
         coefficient,rest=term.as_coeff_Mul()
         if coefficient.is_positive and isinstance(rest,sp.Abs):
             a=rest.args[0];aux=sp.Dummy(real=True)
