@@ -427,6 +427,12 @@ def matrix_product(factors, size):
 def inverse_checked(value):
     if value.rows!=value.cols:raise InputError("Cannot isolate the variable using a non-square inverse.")
     if isinstance(value,ZeroMatrix):raise InputError("Coefficient matrix is singular.")
+    # Pull a commuting scalar outside the inverse so common factors in the
+    # normal equations cancel; keep the matrix factors in their original order.
+    if isinstance(value,MatMul):
+        coefficient,factors=value.as_coeff_matrices()
+        if coefficient!=1:
+            return MatMul(1/coefficient,MatMul(*factors).doit().inverse()).doit()
     return value.inverse().doit()
 
 def split_matrix_term(term,target):
@@ -705,7 +711,28 @@ def sum_variations(value,terms):
     if not terms:return zero_like(value)
     return (MatAdd(*terms) if isinstance(value,MatrixExpr) else sp.Add(*terms)).doit()
 
+def is_inner_product(value,ctx):
+    """Recognize scalar-valued vector contractions without retyping 1x1 matrices."""
+    if not isinstance(value,MatrixExpr) or value.shape!=(1,1):return False
+    if isinstance(value,MatAdd):
+        return all(is_inner_product(term,ctx) for term in value.args)
+    if not isinstance(value,MatMul):return False
+    _,factors=value.as_coeff_matrices()
+    if len(factors)<2:return False
+    # Row x ... x column, with a non-unit (possibly symbolic) contracted axis.
+    if any(f.cols!=1 for f in factors[:-1]):return True
+    # A declared length-one vector is still a vector.
+    first,last=factors[0],factors[-1]
+    return (isinstance(first,(Transpose,Adjoint))
+            and ctx.metadata.get(first.arg,{}).get("kind")=="vector"
+            and ctx.metadata.get(last,{}).get("kind")=="vector")
+
 def differentiate(expr,target,pr,ctx):
+    # Differentiate scalar objectives in their natural notation (e.g. r^T r).
+    # Leave the parser, inferred assignment shapes and genuine 1x1 matrices
+    # untouched. Keep Trace unevaluated: distributing it can interfere with
+    # SymPy's matrix-gradient algorithm.
+    if is_inner_product(expr,ctx):expr=Trace(expr)
     if not isinstance(target,MatrixExpr):
         if isinstance(expr,MatrixExpr):return first_variation(expr,target)
         # Keep the existing scalar CAS behavior, using explicit rules for
