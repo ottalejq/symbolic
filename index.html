@@ -130,7 +130,12 @@ function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.class
   Matrix:[['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],
     ['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']],
   Optimize:[['min','\\min\\left(#?,#?\\right)'],['max','\\max\\left(#?,#?\\right)'],['arg min','\\svargminop_{#?}\\left(#?\\right)'],['arg max','\\svargmaxop_{#?}\\left(#?\\right)'],
-    ['‖·‖ₚ','\\left\\lVert#?\\right\\rVert_{#?}'],['|·|','\\left|#?\\right|'],['∂','\\svsubgradop_{#?}\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge']]
+    ['‖·‖ₚ','\\left\\lVert#?\\right\\rVert_{#?}'],['|·|','\\left|#?\\right|'],['∂','\\svsubgradop_{#?}\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge'],
+    ['∇','\\svgradop_{#?}\\left(#?\\right)','Gradient: variable, objective'],
+    ['∇²','\\svhessop_{#?}\\left(#?\\right)','Hessian: variable, objective'],
+    ['prox','\\svproxop_{#?}\\left(#?,#?\\right)','Proximal: variable, weighted objective, input'],
+    ['sign','\\svsignop\\left(#?\\right)'],['S','\\svsoftop\\left(#?,#?\\right)','Soft threshold: input, nonnegative threshold'],
+    ['∈','\\in '],['[a,b]','\\left[#?,#?\\right]'],['{…}','\\left\\{#?\\right\\}']]
 };
 let moreMode='Calculus';
 function render(){
@@ -161,8 +166,8 @@ function render(){
       subtabs.lastChild.setAttribute('aria-pressed',String(moreMode===category));
     }
   }
-  for(const [label,value] of tables[mode==='More'?moreMode:mode])
-    smallKey(keys,label,()=>value==='identity'||value==='zero'?matrixConstant(value):insert(value));
+  for(const [label,value,title] of tables[mode==='More'?moreMode:mode])
+    smallKey(keys,label,()=>value==='identity'||value==='zero'?matrixConstant(value):insert(value),title);
 }function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('nextField').onclick=()=>command('moveToNextPlaceholder');$('del').onclick=()=>command('deleteBackward');$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);const wasDefined=!!active.definition;if(fs.length===1){active.definition=null;active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));save();if(wasDefined)status('Definition line removed. Keyboard updated.')};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function mathPreview(latex){
   const f=document.createElement('math-field');
   f.setAttribute('read-only','');f.setAttribute('math-virtual-keyboard-policy','manual');
@@ -310,6 +315,11 @@ function installMacros(field){
     svkron:{def:'\\otimes',args:0,captureSelection:true,expand:true},
     svrank:{def:'\\operatorname{rank}',args:0,captureSelection:true,expand:true},
     svdiag:{def:'\\operatorname{diag}',args:0,captureSelection:true,expand:true},
+    svgradop:{def:'\\nabla',args:0,captureSelection:true,expand:true},
+    svhessop:{def:'\\nabla^2',args:0,captureSelection:true,expand:true},
+    svproxop:{def:'\\operatorname{prox}',args:0,captureSelection:true,expand:true},
+    svsignop:{def:'\\operatorname{sign}',args:0,captureSelection:true,expand:true},
+    svsoftop:{def:'S',args:0,captureSelection:true,expand:true},
     svsubgradop:{def:'\\partial',args:0,captureSelection:true,expand:true},
     svargminop:{def:'\\operatorname{argmin}',args:0,captureSelection:true,expand:true},
     svargmaxop:{def:'\\operatorname{argmax}',args:0,captureSelection:true,expand:true},
@@ -341,7 +351,7 @@ function tokenValues(s){
 function isVariableNotation(latex){
   const ts=tokens(latex).map(t=>t.value);
   if(!ts.length||!(/^[A-Za-z]$/.test(ts[0])||/^\\[A-Za-z]+$/.test(ts[0])))return false;
-  const operators=new Set(['+','-','=','<','>','/','*',',',';',':','(',')','[',']','\\cdot','\\times','\\div','\\frac','\\sqrt','\\sum','\\int','\\sin','\\cos','\\ln','\\log','\\ast','\\pm','\\neq','\\le','\\ge','\\lVert','\\rVert','\\svsubgradop','\\svargminop','\\svargmaxop','\\min','\\max']);
+  const operators=new Set(['+','-','=','<','>','/','*',',',';',':','(',')','[',']','\\cdot','\\times','\\div','\\frac','\\sqrt','\\sum','\\int','\\sin','\\cos','\\ln','\\log','\\ast','\\pm','\\neq','\\le','\\ge','\\lVert','\\rVert','\\svsubgradop','\\svargminop','\\svargmaxop','\\svgradop','\\svhessop','\\svproxop','\\svsignop','\\svsoftop','\\min','\\max']);
   let depth=0;
   for(let i=0;i<ts.length;i++){
     const t=ts[i];
@@ -366,7 +376,7 @@ function atomize(latex){
       }
       continue;
     }
-    if(/^\\(?:svvar[a-z]+|svdiffop|svpartialop|svfun|svapply|svdomain[rnzc]|svtranspose|svadjoint|svtrace|svkron|svrank|svdiag|svdiagof|svsubgradop|svargminop|svargmaxop)$/.test(ts[i].value)){i++;continue}
+    if(/^\\(?:svvar[a-z]+|svdiffop|svpartialop|svfun|svapply|svdomain[rnzc]|svtranspose|svadjoint|svtrace|svkron|svrank|svdiag|svdiagof|svsubgradop|svargminop|svargmaxop|svgradop|svhessop|svproxop|svsignop|svsoftop)$/.test(ts[i].value)){i++;continue}
     let hit=null;
     for(const d of defs){
       let j=i,k=0;
@@ -813,6 +823,44 @@ function optimizationNotation(latex){
   });
   return {latex:objective,targets,direction:ts[0].value==='\\svargmaxop'?'max':'min'};
 }
+function numericalValues(meta,iteration){
+  return deriveDialog(iteration?'Evaluate recurrence':'Numerical values',body=>{
+      note(body,'Enter real numbers separated by spaces or commas, row by row. Initial guesses default to zero.');
+      const inputs=[];
+      for(const [items,initial] of [[meta.parameters,false],[meta.targets,true]]){
+        for(const item of items){
+          const label=document.createElement('label');
+          label.append(mathPreview(item.latex),document.createTextNode((initial?(iteration?' · initial state':' · initial guess'):' · value')+(item.shape?' ('+item.shape.join(' × ')+')':'')));
+          const input=document.createElement('input');input.type='text';input.autocomplete='off';input.spellcheck=false;
+          input.placeholder=item.shape?'Enter '+item.shape.reduce((a,b)=>a*b,1)+' numbers':initial?'0':'Enter a number';
+          label.append(input);body.append(label);
+          inputs.push({item,input,initial});
+        }
+      }
+      let steps,start;
+      if(iteration){
+        const field=(label,value)=>{const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');i.type='number';i.step='1';i.value=value;l.append(i);body.append(l);return i};
+        steps=field('Number of iterations (1–1000)','10');steps.min='1';steps.max='1000';
+        start=field('Starting index','0');
+      }
+      const error=document.createElement('p');error.className='dialog-error';body.append(error);
+      return ()=>{
+        const result={};
+        for(const {item,input,initial} of inputs){
+          const count=item.shape?item.shape.reduce((a,b)=>a*b,1):1;
+          const values=input.value.trim()?input.value.trim().split(/[\s,;]+/).map(Number):initial?Array(count).fill(0):[];
+          if(values.length!==count||values.some(v=>!Number.isFinite(v))){error.textContent='Enter '+count+' finite number(s) for each field.';return undefined}
+          result[item.name]=values;
+        }
+        if(iteration){
+          const n=Number(steps.value),k=Number(start.value);
+          if(!steps.value.trim()||!start.value.trim()||!Number.isInteger(n)||n<1||n>1000||!Number.isInteger(k)||Math.abs(k)>1000000){error.textContent='Use 1–1000 iterations and a whole starting index.';return undefined}
+          return {values:result,steps:n,start:k};
+        }
+        return result;
+      };
+    },iteration?'Evaluate':'Optimize');
+}
 async function chooseOptimization(source,latex,checkSource){
   const parsed=optimizationNotation(latex);
   const op=await chooseOperation('Optimize',[['opt_stationary','Stationary'],['opt_subgradient','Subgradient'],['opt_kkt','KKT'],['opt_numeric','Numerical']]);
@@ -848,35 +896,46 @@ async function chooseOptimization(source,latex,checkSource){
     $('cancelCAS').hidden=true;
     checkSource();
     const meta=JSON.parse(json);
-    const values=await deriveDialog('Numerical values',body=>{
-      note(body,'Enter real numbers separated by spaces or commas, row by row. Initial guesses default to zero.');
-      const inputs=[];
-      for(const [items,initial] of [[meta.parameters,false],[meta.targets,true]]){
-        for(const item of items){
-          const label=document.createElement('label');
-          label.append(mathPreview(item.latex),document.createTextNode((initial?' · initial guess':' · value')+(item.shape?' ('+item.shape.join(' × ')+')':'')));
-          const input=document.createElement('input');input.type='text';input.autocomplete='off';input.spellcheck=false;
-          input.placeholder=item.shape?'Enter '+item.shape.reduce((a,b)=>a*b,1)+' numbers':initial?'0':'Enter a number';
-          label.append(input);body.append(label);
-          inputs.push({item,input,initial});
-        }
-      }
-      const error=document.createElement('p');error.className='dialog-error';body.append(error);
-      return ()=>{
-        const result={};
-        for(const {item,input,initial} of inputs){
-          const count=item.shape?item.shape.reduce((a,b)=>a*b,1):1;
-          const values=input.value.trim()?input.value.trim().split(/[\s,;]+/).map(Number):initial?Array(count).fill(0):[];
-          if(values.length!==count||values.some(v=>!Number.isFinite(v))){error.textContent='Enter '+count+' finite number(s) for each field.';return undefined}
-          result[item.name]=values;
-        }
-        return result;
-      };
-    },'Optimize');
+    const values=await numericalValues(meta,false);
     if(!values)return null;
     request.values=values;
   }
   return request;
+}
+function recurrenceParts(latex){
+  const a=assignment(latex);if(!a)return null;
+  const ts=tokens(a[0]).map(t=>t.value);
+  if(ts.length!==7||ts[1]!=='_'||ts[2]!=='{'||ts[4]!=='+'||ts[5]!=='1'||ts[6]!=='}')return null;
+  return {lhs:a[0],rhs:a[1]};
+}
+async function chooseRecurrence(latex,parts,checkSource){
+  const request={op:'iteration_prepare',latex,...parts,variables:requestVariables(),assignments:calculusAssignments()};
+  $('cancelCAS').hidden=false;
+  const [json]=await calculate(request);
+  $('cancelCAS').hidden=true;checkSource();
+  const values=await numericalValues(JSON.parse(json),true);
+  if(!values)return null;
+  checkSource();return {...request,...values,op:'iterate'};
+}
+async function chooseCalculusTargets(latex,op){
+  const entries=availableSymbols([latex],false);
+  // Named assignments may hide dependencies; offer the remaining live variables.
+  for(const v of mapping().filter(v=>!v.deleted&&!v.function))
+    if(!entries.some(e=>e.name===v.alias))entries.push({name:v.alias,latex:v.latex});
+  return deriveDialog(op==='gradient'?'Gradient variables':'Hessian variables',body=>{
+    note(body,'Choose one vector or one or more scalar variables in order.');
+    const c=checklist(body,entries,()=>entries.length===1),order=[];
+    for(const item of c.items){
+      if(item.input.checked)order.push(item);
+      const number=document.createElement('span');item.row.prepend(number);item.number=number;
+      item.input.onchange=()=>{
+        const i=order.indexOf(item);
+        if(item.input.checked&&i<0)order.push(item);else if(!item.input.checked&&i>=0)order.splice(i,1);
+        for(const v of c.items)v.number.textContent=order.includes(v)?String(order.indexOf(v)+1):'';
+      };
+    }
+    return ()=>{const picked=order.filter(x=>x.input.checked);const extra=c.items.filter(x=>x.input.checked&&!picked.includes(x));const selected=[...picked,...extra];return selected.length?selected.map(x=>x.entry.name):undefined};
+  },'Differentiate');
 }
 let worker=null,pending=null,requestId=0,busy=false;
 const actions=[...document.querySelectorAll('[data-op]')];
@@ -908,7 +967,7 @@ function getWorker(){
 }
 function calculate(request){
   const commands=new Set(request.variables.map(v=>'\\'+v.id));
-  const sources=[request.latex,request.collect,...(request.constraints||[]),...(request.equations||[]),...(request.rules||[]).flatMap(r=>[r.latex,r.condition]),request.rule?.latex,request.rule?.condition];
+  const sources=[request.latex,request.lhs,request.rhs,request.collect,...(request.constraints||[]),...(request.equations||[]),...(request.rules||[]).flatMap(r=>[r.latex,r.condition]),request.rule?.latex,request.rule?.condition];
   const missing=sources.flatMap(x=>tokens(x||'')).find(t=>/^\\svvar[a-z]+$/.test(t.value)&&!commands.has(t.value));
   if(missing)throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
   const w=getWorker();status('Preparing SymPy…');
@@ -925,18 +984,28 @@ for(const b of actions)b.onclick=async()=>{
   try{
     const revision=definitionRevision,source=active,raw=source?.value||'',latex=atomize(raw),m=mapping();
     const checkSource=()=>{if(!fields().includes(source)||source.value!==raw||active!==source||revision!==definitionRevision)throw Error('Notebook changed. Choose the operation again.')};
-    const primary=b.dataset.op;let op=primary,target=null,dependent=null,optimization=null;
+    const primary=b.dataset.op;let op=primary,target=null,dependent=null,optimization=null,targets=null;
+    const recurrence=recurrenceParts(latex);
     if(!raw&&!['solve','rewrite'].includes(primary))throw Error('Enter an expression first.');
-    if(primary==='simplify'){
+    if(primary==='define'&&recurrence){
+      $('cancelCAS').hidden=false;
+      await calculate({op:'iteration_validate',latex,...recurrence,variables:requestVariables(),assignments:calculusAssignments()});
+      checkSource();attachDefinition(source,[]);save();status('Recurrence registered. Select Simplify to evaluate iterations.');return;
+    }else if(primary==='simplify'&&recurrence){
+      optimization=await chooseRecurrence(latex,recurrence,checkSource);if(!optimization)return;op=optimization.op;
+    }else if(primary==='simplify'){
       op=await chooseOperation('Simplify to',[['simplify','Automatic'],['expand','Expanded'],['factor','Factored'],['collect','Collected'],['evaluate','Evaluated only']]);
       if(!op)return;
     }else if(primary==='define'&&!assignment(cleanNotation(raw))&&relationLine(latex)){
       op=await chooseOperation('Define relationship',[['define','Register'],['rule','Rule options']]);
       if(!op)return;
     }else if(primary==='diff'){
-      target=await chooseVariable(m,[latex],'diff',null,[['@all','All · differential']]);
+      target=await chooseVariable(m,[latex],'diff',null,[['@all','All · differential'],['@gradient','Gradient'],['@hessian','Hessian']]);
       if(!target)return;
       if(target==='@all'){op='total_diff';target=null}
+      else if(target==='@gradient'||target==='@hessian'){
+        op=target.slice(1);target=null;targets=await chooseCalculusTargets(latex,op);if(!targets)return;
+      }
     }else if(primary==='solve'){
       if(!raw)op='system';
       else{
@@ -953,15 +1022,16 @@ for(const b of actions)b.onclick=async()=>{
       optimization=await chooseOptimization(source,latex,checkSource);if(!optimization)return;
       op=optimization.op;
     }else if(primary==='rewrite'){
-      const choice=await chooseOperation('Rewrite',[['transform','Apply rules'],['manage','Manage rules']]);
+      const choice=await chooseOperation('Rewrite',[['transform','Apply rules'],['manage','Manage rules'],...(tokens(latex)[0]?.value==='\\svproxop'?[['prox_definition','Expand proximal definition']]:[])]);
       if(!choice)return;
       if(choice==='manage'){await manageRules();return}
-      op='transform';
+      op=choice;
     }
     checkSource();
     if(!raw&&op!=='system')throw Error('Enter an expression first.');
     const request=optimization||{op,latex,variables:requestVariables()};
-    if(['diff','total_diff'].includes(op))request.assignments=calculusAssignments();
+    if(['diff','total_diff','gradient','hessian','simplify','evaluate','solve'].includes(op))request.assignments=calculusAssignments();
+    if(targets)request.targets=targets;
     if(!['define','system'].includes(op)&&missingReference(latex))throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     if(op==='define'){await defineInline(source,raw);return}
     if(op==='rule'){
@@ -991,7 +1061,8 @@ for(const b of actions)b.onclick=async()=>{
     if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision){status('Notebook changed; calculation result discarded.');return}
     let after=source;
     for(const result of results)after=line(result,after);
-    if(op==='opt_numeric')status('Numerical candidate inserted · local solver; global optimality not guaranteed.');
+    if(op==='iterate')status('Iteration result inserted · no automatic convergence guarantee.');
+    else if(op==='opt_numeric')status('Numerical candidate inserted · local solver; global optimality not guaranteed.');
     else if(op==='opt_kkt')status('KKT conditions inserted · require constraint qualification; sufficiency needs further assumptions.');
     else if(op==='opt_subgradient')status('Formal subgradient stationarity inserted · convexity and subgradient rules require justification.');
     else if(op==='opt_stationary')status('Stationary conditions inserted · not a proof of optimality.');

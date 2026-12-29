@@ -114,6 +114,32 @@ class NotebookNorm(sp.Function):
         if p==2 and exponent==2 and isinstance(value,MatrixExpr):
             return Trace(value.T*value if value.cols==1 else value*value.T)
 
+class ScalarSubgradient(sp.Function):
+    nargs=2
+
+class MatrixSubgradient(MatrixExpr):
+    @property
+    def shape(self):return self.args[0].shape
+    def _entry(self,i,j,**kwargs):return MatrixElement(self,i,j)
+
+class MatrixSoftThreshold(MatrixExpr):
+    def __new__(cls,value,threshold):
+        if isinstance(value,sp.MatrixBase):
+            return value.applyfunc(lambda z:soft_threshold(z,threshold))
+        if not isinstance(value,MatrixExpr):raise InputError("Soft threshold needs a real scalar or matrix.")
+        return MatrixExpr.__new__(cls,value,threshold)
+    @property
+    def shape(self):return self.args[0].shape
+    def _entry(self,i,j,**kwargs):return soft_threshold(self.args[0][i,j],self.args[1])
+    def doit(self,**kwargs):
+        return MatrixSoftThreshold(self.args[0].doit(**kwargs),self.args[1].doit(**kwargs))
+
+def soft_threshold(value,threshold):
+    if threshold.is_nonnegative is not True:
+        raise InputError("The soft-threshold level must be nonnegative.")
+    if isinstance(value,(MatrixExpr,sp.MatrixBase)):return MatrixSoftThreshold(value,threshold)
+    return sp.sign(value)*sp.Max(sp.Abs(value)-threshold,0)
+
 class Context:
     def __init__(self, definitions, dependent=None, independent=None):
         self.by_command = {"\\"+v["id"]: variable_object(v) for v in definitions}
@@ -222,7 +248,27 @@ class Parser:
         if t==r"\lVert":
             value=self.expr();self.expect(r"\rVert")
             self.expect("_");return NotebookNorm(value,self.arg())
-        if t==r"\svsubgradop":raise InputError("Formal subgradient notation is a set-valued condition, not an ordinary expression.")
+        if t in (r"\svsubgradop",r"\svproxop",r"\svgradop",r"\svhessop"):
+            self.expect("_");x=self.arg()
+            if not isinstance(x,(sp.Symbol,MatrixSymbol)):raise InputError("Choose a variable in the operator subscript.")
+            self.expect("(");f=self.expr()
+            if t!=r"\svsubgradop" and getattr(self.ctx,"assignments",None):
+                f=expand_assignments(f,self.ctx.assignments,self.ctx,hold=x)
+            if t==r"\svproxop":
+                self.expect(",");z=self.expr();self.expect(")")
+                return proximal(f,x,z,self.ctx,NotebookPrinter(self.ctx))
+            self.expect(")")
+            if t==r"\svsubgradop":
+                if not getattr(self.ctx,"allow_subgradient",False):raise InputError("Use a subgradient in a set-valued inclusion.")
+                return MatrixSubgradient(x,f) if isinstance(x,MatrixExpr) else ScalarSubgradient(x,f)
+            return calculus_order(f,[x],2 if t==r"\svhessop" else 1,self.ctx,NotebookPrinter(self.ctx))
+        if t in (r"\svsignop",r"\svsoftop"):
+            self.expect("(");v=self.expr()
+            if t==r"\svsoftop":
+                self.expect(",");c=self.expr();self.expect(")");return soft_threshold(v,c)
+            self.expect(")")
+            if isinstance(v,MatrixExpr):raise InputError("Use soft threshold for vectors.")
+            return sp.sign(v)
         if t in (r"\svnorm",r"\svabs"):
             value=self.arg()
             return NotebookNorm(value,self.arg() if t==r"\svnorm" else sp.S.One)
@@ -385,6 +431,15 @@ class NotebookPrinter(LatexPrinter):
         return r"\svdiag\left("+self._print(expr.arg)+r"\right)"
     def _print_DiagonalOf(self,expr):
         return r"\svdiagof\left("+self._print(expr.arg)+r"\right)"
+    def _print_sign(self,expr,exp=None):
+        value=r"\svsignop\left("+self._print(expr.args[0])+r"\right)"
+        return value if exp is None else "{"+value+"}^{"+str(exp)+"}"
+    def _print_MatrixSoftThreshold(self,expr):
+        return r"\svsoftop\left("+", ".join(self._print(a) for a in expr.args)+r"\right)"
+    def _print_ScalarSubgradient(self,expr,exp=None):
+        return r"\svsubgradop_{"+self._print(expr.args[0])+r"}\left("+self._print(expr.args[1])+r"\right)"
+    def _print_MatrixSubgradient(self,expr):
+        return self._print_ScalarSubgradient(expr)
     def _print_NotebookNorm(self,expr,exp=None):
         value=r"\left\lVert "+self._print(expr.args[0])+r"\right\rVert_{"+self._print(expr.args[1])+"}"
         return value if exp is None else "{"+value+"}^{"+str(exp)+"}"
@@ -993,13 +1048,244 @@ def numerical_optimize(f,targets,constraints,payload,ctx,pr):
         lines.append(pr.doprint(x)+r"\approx "+rhs)
     return lines
 
+def scalar_objective(f,ctx):
+    if is_inner_product(f,ctx):return Trace(f)
+    if isinstance(f,(MatrixExpr,sp.MatrixBase)):raise InputError("Gradient, Hessian and proximal operators require a scalar objective.")
+    return f
+
+def calculus_order(f,targets,order,ctx,pr):
+    f=scalar_objective(f,ctx)
+    if not targets or len(set(targets))!=len(targets) or any(not isinstance(x,(sp.Symbol,MatrixSymbol)) for x in targets):
+        raise InputError("Choose distinct differentiation variables.")
+    if any(a.has(x) for x in targets for a in f.atoms(sp.Abs,NotebookNorm,sp.Min,sp.Max,sp.sign,sp.Piecewise,MatrixSoftThreshold)):
+        raise InputError("A classical gradient or Hessian is not available at nonsmooth points. Use Optimize > Subgradient.")
+    if len(targets)==1:
+        x=targets[0];g=optimization_gradient(f,x,pr,ctx)
+        if order==1:return g
+        if isinstance(x,MatrixExpr) and x.cols!=1:raise InputError("Matrix Hessians are higher-order tensors; choose a column vector or scalar.")
+        # Differentiate the vector gradient to obtain its Jacobian, even for
+        # a length-one column vector, where SymPy may require explicit entries.
+        if isinstance(x,MatrixExpr):
+            if is_zero(g):return ZeroMatrix(x.rows,x.rows)
+            if x.rows==1:
+                result=sp.diff(g[0,0],x[0,0])
+                return sp.ImmutableMatrix([[result]])
+            result=differentiate(g,x,pr,ctx)
+            if not isinstance(result,MatrixExpr) or result.shape!=(x.rows,x.rows) or result.has(MatrixDifferential,sp.Derivative):
+                raise InputError("An explicit symbolic Hessian is not available for this objective.")
+            return matrix_factor(sp.expand(result))
+        return optimization_gradient(g,x,pr,ctx)
+    if any(isinstance(x,MatrixExpr) for x in targets):raise InputError("Choose either a single vector or several scalar variables.")
+    gradient=[optimization_gradient(f,x,pr,ctx) for x in targets]
+    if order==1:return sp.ImmutableMatrix(gradient)
+    return sp.ImmutableMatrix([[optimization_gradient(g,x,pr,ctx) for x in targets] for g in gradient])
+
+def affine_parts(value,x):
+    if isinstance(x,MatrixExpr):
+        base=value.xreplace({x:ZeroMatrix(*x.shape)}).doit()
+        rest=matrix_factor(sp.expand(value-base))
+        if rest==x:return sp.S.One,base
+        if is_zero(rest):return sp.S.Zero,base
+        if isinstance(rest,MatMul):
+            a,factors=rest.as_coeff_matrices()
+            if factors==[x] and not a.has(x):return a,base
+        raise InputError("The vector coefficient is not a scalar multiple of the identity.")
+    base=sp.simplify(value.subs(x,0));a=sp.simplify(sp.diff(value,x))
+    if a.has(x) or sp.simplify(value-a*x-base)!=0:raise InputError("This requires an affine expression in the selected variable.")
+    return a,base
+
+def l1_term(f,x):
+    # Return the nonnegative weight for exactly c |x| or c ||x||_1,
+    # optionally plus a term independent of x.
+    dependent=f.as_independent(x,as_Add=True)[1]
+    weight,part=dependent.as_independent(x,as_Add=False)
+    direct=NotebookNorm(x,sp.S.One) if isinstance(x,MatrixExpr) else sp.Abs(x)
+    return weight if part==direct and weight.is_nonnegative is True else None
+
+def proximal(f,x,z,ctx,pr):
+    f=scalar_objective(f,ctx)
+    if isinstance(x,MatrixExpr)!=isinstance(z,(MatrixExpr,sp.MatrixBase)) or isinstance(x,MatrixExpr) and x.shape!=z.shape:
+        raise InputError("The proximal input and decision variable must have the same shape.")
+    if isinstance(x,sp.Symbol) and (x.is_integer is True or x.is_real is False or any(ctx.metadata.get(x,{}).get("assumptions",{}).get(a) for a in ("positive","negative","nonnegative","nonpositive","nonzero","complex"))):
+        raise InputError("Use an unrestricted real variable for the proximal objective.")
+    if not f.has(x):return z
+    weight=l1_term(f,x)
+    if weight is not None:return soft_threshold(z,weight)
+    if any(a.has(x) for a in f.atoms(sp.Abs,NotebookNorm,sp.Min,sp.Max,sp.sign,sp.Piecewise)):
+        raise InputError("This proximal operator is not implemented. Supported: nonnegative L1 penalties and convex quadratic objectives with scalar curvature.")
+    try:a,b=affine_parts(optimization_gradient(f,x,pr,ctx),x)
+    except InputError:raise InputError("This proximal operator is not implemented. Use an L1 penalty or a convex quadratic with scalar curvature.")
+    if a.is_nonnegative is not True:raise InputError("The quadratic curvature must be provably nonnegative.")
+    return (z-b)/(1+a)
+
+def top_split(raw,commands):
+    depth=0;hits=[]
+    for m in TOKEN.finditer(raw):
+        t=m[0]
+        if t in ("{","(","["):depth+=1
+        elif t in ("}",")","]"):depth-=1
+        elif not depth and t in commands:hits.append(m)
+    if len(hits)!=1:return None
+    m=hits[0];return raw[:m.start()],raw[m.end():]
+
+def split_list(raw):
+    depth=0;start=0;parts=[]
+    for m in TOKEN.finditer(raw):
+        t=m[0]
+        if t in ("{","(","["):depth+=1
+        elif t in ("}",")","]"):depth-=1
+        elif t=="," and not depth:parts.append(raw[start:m.start()]);start=m.end()
+    return parts+[raw[start:]]
+
+def unrestricted_real(x,ctx):
+    if not isinstance(x,sp.Symbol):return
+    flags=ctx.metadata.get(x,{}).get("assumptions",{}) or {}
+    if x.is_integer is True or x.is_real is False or any(flags.get(a) for a in ("positive","negative","nonnegative","nonpositive","nonzero","complex")):
+        raise InputError("Use an unrestricted real decision variable and express domain restrictions explicitly.")
+
+def proximal_definition(raw,ctx,pr):
+    p=Parser(raw,ctx);p.expect(r"\svproxop");p.expect("_");x=p.arg()
+    p.expect("(");f=scalar_objective(p.expr(),ctx);p.expect(",");z=p.expr();p.expect(")")
+    if p.peek() is not None or not isinstance(x,(sp.Symbol,MatrixSymbol)):raise InputError("Select one complete proximal expression.")
+    unrestricted_real(x,ctx)
+    if z.has(x):raise InputError("For an explicit argmin expansion, use a distinct input symbol to avoid capturing the bound variable.")
+    if isinstance(x,MatrixExpr)!=isinstance(z,MatrixExpr) or isinstance(x,MatrixExpr) and x.shape!=z.shape:raise InputError("The proximal input and decision variable must have the same shape.")
+    if isinstance(x,MatrixExpr):
+        delta=x-z
+        penalty=Trace(delta.T*delta)/2
+    else:penalty=(x-z)**2/2
+    return [r"\svargminop_{"+pr.doprint(x)+r"}\left("+pr.doprint(f+penalty)+r"\right)"]
+
+def inclusion_lines(payload,ctx,pr,parts):
+    op=payload["op"];left,right=parts
+    lhs=Parser(left,ctx).parse()
+    # Closed intervals and explicit finite sets (scalar elements only).
+    clean=re.sub(r"\\(?:left|right)\b","",right).strip()
+    if clean.startswith("[") and clean.endswith("]") or clean.startswith(r"\{") and clean.endswith(r"\}"):
+        interval=clean.startswith("[");items=split_list(clean[1:-1] if interval else clean[2:-2])
+        vals=[Parser(v,ctx).parse() for v in items]
+        if any(isinstance(v,MatrixExpr) for v in [lhs,*vals]) or interval and len(vals)!=2:
+            raise InputError("Use a scalar closed interval or finite set.")
+        if op=="solve":
+            x=ctx.symbol(payload.get("target"))
+            if not isinstance(x,sp.Symbol) or any(v.has(x) for v in vals):raise InputError("Choose a scalar variable not used in the set bounds.")
+            unrestricted_real(x,ctx)
+            a,b=affine_parts(lhs,x)
+            if (interval and a.is_positive is not True and a.is_negative is not True) or (not interval and a.is_nonzero is not True):raise InputError("The affine coefficient must have a known nonzero sign.")
+            vals=[sp.simplify((v-b)/a) for v in vals]
+            if interval and a.is_negative:vals.reverse()
+            lhs=x
+        elif op not in ("simplify","evaluate"):raise InputError("Use Solve or Simplify for supported set inclusions.")
+        return [pr.doprint(lhs)+r"\in "+(r"\left["+ ", ".join(map(pr.doprint,vals))+r"\right]" if interval else r"\left\{"+", ".join(map(pr.doprint,vals))+r"\right\}")]
+    if op not in ("solve","simplify","evaluate"):raise InputError("Use Solve or Simplify for subgradient inclusions.")
+    ctx.allow_subgradient=True
+    rhs=Parser(right,ctx).parse()
+    atoms=rhs.atoms(ScalarSubgradient,MatrixSubgradient)
+    if len(atoms)!=1:raise InputError("Supported inclusion: an affine expression plus one scaled L1 subgradient.")
+    sub=next(iter(atoms));x,f=sub.args
+    if isinstance(x,MatrixExpr):
+        terms=MatAdd.make_args(rhs) if isinstance(rhs,MatAdd) else (rhs,)
+        weighted=[term for term in terms if term.has(sub)]
+        if len(weighted)!=1:raise InputError("Use one scaled L1 subgradient term.")
+        term=weighted[0]
+        if term==sub:c=sp.S.One
+        elif isinstance(term,MatMul):
+            c,factors=term.as_coeff_matrices()
+            if factors!=[sub]:raise InputError("Only scalar scaling of the subgradient is supported.")
+        else:raise InputError("Only scalar scaling of the subgradient is supported.")
+        smooth=MatAdd(*[term for term in terms if not term.has(sub)]).doit() if len(terms)>1 else ZeroMatrix(*x.shape)
+        if lhs==0:lhs=ZeroMatrix(*x.shape)
+    else:
+        c=sp.expand(rhs).coeff(sub);smooth=sp.expand(rhs-c*sub)
+    if c.is_nonnegative is not True or smooth.has(sub) or lhs.has(sub):raise InputError("The subgradient must have a provably nonnegative independent weight.")
+    if c.has(x):raise InputError("The subgradient weight must be independent of the decision variable.")
+    weight=l1_term(f,x)
+    if weight is None:raise InputError("Only direct L1/absolute-value subgradient inclusions are supported.")
+    if op!="solve":return [pr.doprint(lhs)+r"\in "+pr.doprint(rhs)]
+    if ctx.symbol(payload.get("target"))!=x:raise InputError("Choose the variable in the subgradient subscript.")
+    unrestricted_real(x,ctx)
+    a,b=affine_parts(smooth-lhs,x)
+    if a.is_positive is not True:raise InputError("A closed form needs positive scalar curvature. For general LASSO, use Numerical or a proximal iteration.")
+    result=soft_threshold(-b/a,c*weight/a)
+    return [pr.doprint(x)+"="+pr.doprint(result)]
+
+def iteration_problem(payload,ctx,pr):
+    lhs=payload.get("lhs","");rhs=payload.get("rhs","")
+    ts=[t for t in TOKEN.findall(lhs) if t not in SKIP]
+    if len(ts)!=7 or ts[1:3]!=["_","{"] or ts[4:]!=["+","1","}"]:
+        raise InputError("Use a first-order recurrence such as x_{k+1}:=F(x_k).")
+    base,index=ts[0],ts[3]
+    x=Parser(base,ctx).parse();k=Parser(index,ctx).parse()
+    if not isinstance(x,(sp.Symbol,MatrixSymbol)) or not isinstance(k,sp.Symbol) or x==k:
+        raise InputError("Use a scalar or shaped state and a distinct scalar iteration index.")
+    # Replace occurrences of the previous state as whole tokens; do not
+    # consume a different subscript or silently accept higher-order recurrences.
+    ts=TOKEN.findall(rhs);out=[];i=0
+    while i<len(ts):
+        if ts[i]==base and i+1<len(ts) and ts[i+1]=="_":
+            if ts[i+2:i+5]==["{",index,"}"]:i+=5
+            elif ts[i+2:i+3]==[index]:i+=3
+            else:raise InputError("Only the immediately previous state x_k is supported.")
+            out.append(base)
+        else:out.append(ts[i]);i+=1
+    # Token joining preserves command boundaries and the original decimal tokens.
+    value=Parser(" ".join(out),ctx).parse()
+    value=expand_assignments(value,payload.get("assignments",[]),ctx,hold=[x,k])
+    if isinstance(x,MatrixExpr)!=isinstance(value,MatrixExpr) or isinstance(x,MatrixExpr) and x.shape!=value.shape:
+        raise InputError("The recurrence must preserve the state shape.")
+    if payload["op"]=="iteration_validate":return []
+    params=sorted(value.free_symbols-{x,k},key=str)
+    def info(v):
+        shape=None
+        if isinstance(v,MatrixSymbol):
+            if not all(d.is_Integer for d in v.shape) or math.prod(map(int,v.shape))>100:
+                raise InputError("Iteration needs concrete dimensions, at most 100 entries per symbol.")
+            shape=list(map(int,v.shape))
+        return {"name":v.name,"latex":pr.doprint(v),"shape":shape}
+    meta={"targets":[info(x)],"parameters":[info(v) for v in params]}
+    if payload["op"]=="iteration_prepare":return [json.dumps(meta)]
+    steps=payload.get("steps");start=payload.get("start",0)
+    if not isinstance(steps,int) or not 1<=steps<=1000 or not isinstance(start,int) or abs(start)>1000000:
+        raise InputError("Choose 1–1000 iterations and a whole starting index.")
+    values=payload.get("values",{})
+    def validate_flags(v,entries):
+        flags=ctx.metadata.get(v,{}).get("assumptions",{}) or {}
+        for t in entries:
+            if flags.get("positive") and t<=0 or flags.get("negative") and t>=0 or flags.get("nonnegative") and t<0 or flags.get("nonpositive") and t>0 or flags.get("nonzero") and t==0 or flags.get("integer") and not float(t).is_integer():
+                raise InputError("Numerical values must respect declared assumptions.")
+    def numeric(v):
+        shape=info(v)["shape"];count=math.prod(shape) if shape else 1
+        entries=values.get(v.name,[])
+        if not isinstance(entries,list) or len(entries)!=count:raise InputError("Supply all numerical values.")
+        try:entries=[float(t) for t in entries]
+        except (ValueError,TypeError):raise InputError("Use finite real numbers.")
+        if not all(math.isfinite(t) for t in entries):raise InputError("Use finite real numbers.")
+        validate_flags(v,entries)
+        return sp.ImmutableMatrix(*shape,list(map(sp.Float,entries))) if shape else sp.Float(entries[0])
+    state=numeric(x);fixed={v:numeric(v) for v in params}
+    for n in range(start,start+steps):
+        validate_flags(k,[n])
+        state=value.xreplace({**fixed,x:state,k:sp.Integer(n)}).doit()
+        if isinstance(state,MatrixExpr):state=state.as_explicit()
+        state=state.evalf(15)
+        entries=list(state) if isinstance(state,sp.MatrixBase) else [state]
+        if any(v.is_real is not True or v.is_finite is not True for v in entries):
+            raise InputError("The recurrence produced a non-finite or non-real value at step "+str(n+1)+".")
+        validate_flags(x,[float(v) for v in entries])
+    return [pr.doprint(x)+"_{"+str(start+steps)+r"}\approx "+pr.doprint(state.evalf(9))]
+
 def calculate(payload):
     op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
     if len(raw)>12000:raise InputError("Expression is too long.")
     ctx=Context(defs,payload.get("dependent") if op=="ode" else None,payload.get("independent") if op=="ode" else None)
     pr=NotebookPrinter(ctx)
+    ctx.assignments=payload.get("assignments",[])
     if op=="validate_variables":return []
     if op.startswith("opt_"):return optimization_lines(payload,ctx,pr)
+    if op in ("iteration_validate","iteration_prepare","iterate"):return iteration_problem(payload,ctx,pr)
+    if op=="prox_definition":return proximal_definition(raw,ctx,pr)
+    inclusion=top_split(raw,{r"\in"})
+    if inclusion:return inclusion_lines(payload,ctx,pr,inclusion)
     sides,relation=parse_relation(raw,ctx)
     sides=[ctx.refine(side) for side in sides]
     if op=="infer_shape":
@@ -1039,6 +1325,11 @@ def calculate(payload):
         sol=sp.solve(eq,x)
         if not sol:raise InputError("No explicit solution found.")
         return [pr.doprint(sp.Eq(x,s,evaluate=False)) for s in sol]
+    if op in ("gradient","hessian"):
+        if relation:raise InputError("Select a scalar objective without an equals sign.")
+        targets=[ctx.symbol(name) for name in payload.get("targets",[])]
+        f=expand_assignments(sides[0],payload.get("assignments",[]),ctx,hold=targets)
+        return [pr.doprint(calculus_order(f,targets,2 if op=="hessian" else 1,ctx,pr))]
     if op=="total_diff":
         values=[expand_assignments(s,payload.get("assignments",[]),ctx) for s in sides]
         result=[pr.doprint(ctx.refine(first_variation(value))) for value in values]
