@@ -27,7 +27,7 @@ Inline declarations: write a line, then press Define. No separate variable edito
 - σ > 0, σ ≥ 0, σ < 0, σ ≤ 0, σ ≠ 0, or σ ∈ ℝ_{>0}: register scalar assumptions. These properties affect SymPy simplifications and pattern matching. Contradictory sign declarations are rejected.
 - X ∈ ℝ^n or A ∈ ℝ^{m×n}: register vector or matrix, with positive integer or identifier dimensions. A square matrix may be declared symmetric using A = Aᵀ (Matrix keyboard transpose).
 - f: ℝ^n → ℝ or X: [0,T] → ℝ^n: register function signature, including shaped vector/matrix output. Declared names followed by parentheses are function calls; undeclared symbols followed by parentheses still mean multiplication. The input domain is saved as metadata; full domain checking and matrix-function calculus are not implemented.
-- θ := (b-r)/σ: define an exact relationship. f(x,y) := x+y: define a function rule with the distinct scalar arguments as placeholders. Use Substitute or Transform to apply definitions; they are not automatically substituted into every calculation.
+- θ := (b-r)/σ: define an exact relationship. A named assignment infers its scalar, vector or matrix shape from the right side; e.g. if a ∈ ℝ^m, b := aᵀ defines a 1×m row matrix. Existing explicit types and dimensions must match. A 1×1 matrix is not a scalar. The inferred type belongs to the assignment line and is determined when Define is pressed. f(x,y) := x+y: define a function rule with the distinct scalar arguments as placeholders. Use Substitute or Transform to apply definitions; they are not automatically substituted into every calculation.
 - An ordinary equation or inequality can be saved with Define; general user-supplied relations are explicit rules, not global assumptions. Save rule still supports custom placeholders and optional conditions.
 - Reset in the header requires a separate confirmation and then permanently clears all local notebook lines, variables, rules, assumptions, theme preference and the old recovery copy. Cancelling leaves everything unchanged. The application itself remains installed.
 
@@ -38,3 +38,4 @@ Migration from older versions: matching declaration lines and saved relationship
 
 
 The Types keyboard inserts ℝ, ℕ, ℤ and ℂ as atomic domain symbols. Older MathLive expressions with a superscript/subscript inside the blackboard-bold formatting group are normalized when Define is pressed, including italic dimension letters.
+

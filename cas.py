@@ -25,6 +25,17 @@ def dimension(name):
     name=str(name)
     if re.fullmatch(r"[1-9]\d*",name):return sp.Integer(name)
     if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*",name):return sp.Symbol(name,integer=True,positive=True)
+    # Derived shapes (e.g. Kronecker products) may multiply dimensions.
+    # Accept only positive integer factors and named factors, optionally
+    # raised to positive integer powers; never evaluate user input as code.
+    factors=re.split(r"(?<!\*)\*(?!\*)",name)
+    if len(factors)>1 or "**" in name:
+        values=[]
+        for factor in factors:
+            match=re.fullmatch(r"([1-9]\d*|[A-Za-z][A-Za-z0-9_]*)(?:\*\*([1-9]\d*))?",factor)
+            if not match:break
+            values.append(dimension(match[1])**int(match[2] or 1))
+        else:return sp.Mul(*values)
     raise InputError("Matrix dimensions must be positive integers or symbolic names (e.g. n).")
 
 def scalar_properties(v):
@@ -578,6 +589,16 @@ def calculate(payload):
     if op=="validate_variables":return []
     sides,relation=parse_relation(raw,ctx)
     sides=[ctx.refine(side) for side in sides]
+    if op=="infer_shape":
+        if relation:raise InputError("An assignment needs an expression on the right side.")
+        value=sides[0]
+        if isinstance(value,MatrixExpr):
+            rows,cols=map(str,value.shape)
+            # Check that the inferred dimensions can be reconstructed later.
+            dimension(rows);dimension(cols)
+            shape={"kind":"vector" if cols=="1" and rows!="1" else "matrix","rows":rows,"cols":cols}
+        else:shape={"kind":"scalar"}
+        return [json.dumps(shape)]
     if op in ("validate_rule","substitute","transform","collect","system"):
         return derivation(op,payload,ctx,pr,sides,relation)
     if relation not in ("","="):raise InputError("Use Transform for inequality rules.")
@@ -619,6 +640,7 @@ def calculate_json(request):
     try:return json.dumps({"lines":calculate(json.loads(request))})
     except ShapeError:return json.dumps({"error":"Incompatible matrix dimensions for this operation."})
     except Exception as e:return json.dumps({"error":str(e) or type(e).__name__})
+
 
 
 
