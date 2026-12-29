@@ -10,6 +10,7 @@ from sympy.printing.latex import LatexPrinter
 from sympy.core.function import AppliedUndef
 from sympy.matrices.expressions import MatrixExpr, MatrixSymbol, MatMul, MatAdd, Identity, ZeroMatrix, Transpose, Adjoint, Determinant, Trace, KroneckerProduct, DiagMatrix, DiagonalMatrix, DiagonalOf
 from sympy.matrices.exceptions import ShapeError
+from sympy.matrices.expressions.matexpr import MatrixElement
 
 TOKEN = re.compile(r"\\[A-Za-z]+|\\[^A-Za-z]|(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z]|[^\s]")
 SKIP = {r"\left", r"\right", r"\,", r"\;", r"\!", r"\:", r"\quad", r"\qquad", r"\displaystyle"}
@@ -26,11 +27,30 @@ def dimension(name):
     if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*",name):return sp.Symbol(name,integer=True,positive=True)
     raise InputError("Matrix dimensions must be positive integers or symbolic names (e.g. n).")
 
+def scalar_properties(v):
+    flags=v.get("assumptions",{}) or {}
+    allowed={"real","complex","integer","positive","negative","nonnegative","nonpositive"}
+    props={k:True for k,val in flags.items() if k in allowed and val is True}
+    # Nonzero does not imply real for a complex-valued symbol.
+    if flags.get("nonzero") is True:props["zero"]=False
+    return props
+
 def variable_object(v):
     kind=v.get("kind","scalar")
     if kind in ("matrix","vector"):
         return MatrixSymbol(v["alias"],dimension(v.get("rows","n")),sp.S.One if kind=="vector" else dimension(v.get("cols","n")))
-    return sp.Symbol(v["alias"])
+    return sp.Symbol(v["alias"],**scalar_properties(v))
+
+class NotebookMatrixCall(MatrixExpr):
+    """An opaque, shaped function value; preserve its arguments and shape."""
+    def __new__(cls,name,rows,cols,*arguments):
+        return MatrixExpr.__new__(cls,sp.sympify(name),sp.sympify(rows),sp.sympify(cols),*map(sp.sympify,arguments))
+    @property
+    def shape(self):return self.args[1:3]
+    @property
+    def free_symbols(self):
+        return set().union(*(a.free_symbols for a in self.args[1:]))
+    def _entry(self,i,j,**kwargs):return MatrixElement(self,i,j)
 
 class FormalDifferential(sp.Function):
     nargs=2
@@ -53,14 +73,27 @@ class Context:
         self.by_command = {"\\"+v["id"]: variable_object(v) for v in definitions}
         self.by_name = {v["alias"]: self.by_command["\\"+v["id"]] for v in definitions}
         self.names = {symbol: command+" " for command,symbol in self.by_command.items()}
+        self.metadata={self.by_command["\\"+v["id"]]:v for v in definitions}
+        self.symmetric={obj for obj,v in self.metadata.items() if isinstance(obj,MatrixExpr) and obj.rows==obj.cols and v.get("symmetric") is True}
         self.dependent = self.symbol(dependent) if dependent else None
         self.independent = self.symbol(independent) if independent else None
         if self.dependent is not None and self.dependent == self.independent:
             raise InputError("Dependent and independent variables must be different.")
         if isinstance(self.dependent,MatrixExpr) or isinstance(self.independent,MatrixExpr):raise InputError('ODE solving currently requires scalar variables.')
-        self.function = sp.Function(self.dependent.name) if self.dependent is not None else None
+        self.function = self.call(self.dependent,[self.independent]).func if self.dependent is not None and self.independent is not None else None
     def symbol(self, name):
         return self.by_name.get(name, sp.Symbol(name)) if name else None
+    def is_function(self,symbol):
+        return bool(self.metadata.get(symbol,{}).get("function"))
+    def call(self,symbol,args):
+        if isinstance(symbol,MatrixExpr):
+            if not self.is_function(symbol):raise InputError("Declare the matrix-valued function first.")
+            return NotebookMatrixCall(sp.Symbol(symbol.name),*symbol.shape,*args)
+        properties=scalar_properties(self.metadata.get(symbol,{}))
+        return sp.Function(symbol.name.lstrip("\\"),**properties)(*args)
+    def refine(self,value):
+        if not self.symmetric:return value
+        return value.replace(lambda x:isinstance(x,Transpose) and x.arg in self.symmetric,lambda x:x.arg)
     def value(self,symbol):
         return self.function(self.independent) if self.function and symbol == self.dependent else symbol
 
@@ -125,7 +158,7 @@ class Parser:
             self.take(); power=self.exponent()
             if isinstance(power,sp.Symbol) and power.name in ("svtranspose","svadjoint"):
                 if not isinstance(v,MatrixExpr):raise InputError("Transpose requires a matrix or vector.")
-                v=v.T if power.name=="svtranspose" else v.adjoint()
+                v=self.ctx.refine(v.T) if power.name=="svtranspose" else v.adjoint()
             else:
                 if isinstance(v,MatrixExpr) and v.rows!=v.cols:raise ShapeError('Matrix powers require a square matrix.')
                 v=v**power
@@ -171,13 +204,12 @@ class Parser:
             if t==r"\svapply":name=self.take()
             else:self.expect("{"); name=self.take(); self.expect("}")
             symbol=self.ctx.by_command.get(name,sp.Symbol(name))
-            if isinstance(symbol, MatrixExpr):raise InputError("Function calls currently require scalar functions.")
             if name not in self.ctx.by_command and not re.fullmatch(r"[A-Za-z]",name) and name not in TRAITS:raise InputError("Choose a saved variable as the function name.")
             start,end=("{","}") if t==r"\svfun" else ("(",")")
             self.expect(start); args=[self.expr()]
             while self.peek()==",":self.take();args.append(self.expr())
             self.expect(end)
-            return sp.Function(symbol.name.lstrip("\\"))(*args)
+            return self.ctx.call(symbol,args)
         if t in FUNCTIONS:
             fun=FUNCTIONS[t]
             power=None
@@ -206,6 +238,11 @@ class Parser:
             if isinstance(v,MatrixExpr):raise InputError("Define indexed matrices as separate variables.")
             self.take(); sub=self.arg()
             v=sp.Symbol(v.name+"_"+str(sub))
+        if self.ctx.is_function(v) and self.peek()=="(":
+            self.take();args=[self.expr()]
+            while self.peek()==",":self.take();args.append(self.expr())
+            self.expect(")")
+            return self.ctx.call(v,args)
         return self.ctx.value(v)
     def divide(self,a,b):
         if isinstance(b,MatrixExpr):raise InputError("Matrix division is ambiguous. Use inverse and multiply on the correct side.")
@@ -280,10 +317,14 @@ class NotebookPrinter(LatexPrinter):
     def _print_MatrixRank(self,expr,exp=None):
         value=r"\svrank\left("+self._print(expr.args[0])+r"\right)"
         return value if exp is None else value+"^{"+str(exp)+"}"
+    def _print_NotebookMatrixCall(self,expr):
+        name=expr.args[0].name
+        label=self._print(self.ctx.symbol(name))
+        return r"\svapply "+label+r"\left("+", ".join(self._print(a) for a in expr.args[3:])+r"\right)"
     def _print_Function(self,expr,exp=None):
         if isinstance(expr,AppliedUndef):
             name=expr.func.__name__
-            label=self._print(sp.Symbol(name))
+            label=self._print(self.ctx.symbol(name))
             call=r"\svapply "+label+r"\left("+", ".join(self._print(a) for a in expr.args)+r"\right)"
             return call if exp is None else "{"+call+"}^{"+str(exp)+"}"
         return super()._print_Function(expr,exp)
@@ -323,7 +364,7 @@ def differential_equation(expr,ctx):
     except sp.PolynomialError as e:raise InputError("Unsupported differential form.") from e
     return expr.xreplace(replacements)
 
-def explicit_value_equation(equation, expected=None):
+def explicit_value_equation(equation, expected=None, ctx=None):
     """Treat an isolated function value as an algebraic unknown.
 
     Keep implicit equations, derivatives, and other calls of that same function
@@ -336,7 +377,8 @@ def explicit_value_equation(equation, expected=None):
             continue
         if expected is not None and call!=expected:
             continue
-        value=sp.Symbol(call.func.__name__)
+        value=ctx.symbol(call.func.__name__) if ctx is not None else sp.Symbol(call.func.__name__)
+        if expected is None and ctx is not None and ctx.is_function(value):continue
         if other.has(value) or any(f.func==call.func for f in other.atoms(AppliedUndef)):
             continue
         return sp.Eq(value,other,evaluate=False)
@@ -427,7 +469,10 @@ def compile_rule(rule,ctx):
     for name in rule.get("patterns",[]):
         sym=ctx.symbol(name)
         if not isinstance(sym,sp.Symbol) or not lhs.has(sym):raise InputError("Each placeholder must be a scalar symbol on the left side.")
-        wilds[sym]=sp.Wild("rule_"+name)
+        properties=scalar_properties(ctx.metadata.get(sym,{}))
+        # A declared placeholder must respect its registered assumptions.
+        tests=tuple(lambda value,k=k,expected=expected:getattr(value,"is_"+k,None) is expected for k,expected in properties.items())
+        wilds[sym]=sp.Wild("rule_"+name,properties=tests)
     if wilds and lhs in wilds:raise InputError("A wildcard alone would match every expression. Use a structured left side.")
     condition=None
     if rule.get("condition"):
@@ -528,7 +573,9 @@ def calculate(payload):
     if len(raw)>12000:raise InputError("Expression is too long.")
     ctx=Context(defs,payload.get("dependent") if op=="ode" else None,payload.get("independent") if op=="ode" else None)
     pr=NotebookPrinter(ctx)
+    if op=="validate_variables":return []
     sides,relation=parse_relation(raw,ctx)
+    sides=[ctx.refine(side) for side in sides]
     if op in ("validate_rule","substitute","transform","collect","system"):
         return derivation(op,payload,ctx,pr,sides,relation)
     if relation not in ("","="):raise InputError("Use Transform for inequality rules.")
@@ -538,7 +585,7 @@ def calculate(payload):
         eq=differential_equation(sides[0]-(sides[1] if len(sides)>1 else 0),ctx)
         if not eq.has(sp.Derivative):raise InputError("Enter a differential equation using a derivative or d notation.")
         sol=sp.dsolve(eq,y)
-        return [pr.doprint(explicit_value_equation(s,y)) for s in (sol if isinstance(sol,list) else [sol])]
+        return [pr.doprint(explicit_value_equation(s,y,ctx)) for s in (sol if isinstance(sol,list) else [sol])]
     if op in ("solve","diff","integrate","evaluate") and any(v.has(FormalDifferential) for v in sides):raise InputError("Use Solve ODE or the formal derivation tools for differential forms.")
     if op=="solve":
         x=ctx.symbol(payload.get("target"))
@@ -550,7 +597,7 @@ def calculate(payload):
         equation=sp.Eq(sides[0],sides[1] if len(sides)>1 else 0,evaluate=False)
         # Old explicit ODE results contain f(x). An isolated function value can
         # be rearranged like an ordinary symbol; do not strip arbitrary calls.
-        if len(sides)==2:equation=explicit_value_equation(equation)
+        if len(sides)==2:equation=explicit_value_equation(equation,ctx=ctx)
         eq=equation.lhs-equation.rhs
         if not eq.has(x):raise InputError("Selected variable is absent after simplification.")
         sol=sp.solve(eq,x)
@@ -564,10 +611,11 @@ def calculate(payload):
         return [pr.doprint(sp.diff(sides[0],x) if op=="diff" else sp.integrate(sides[0],x))]
     transform={"simplify":lambda x:sp.simplify(x.doit()),"expand":sp.expand,"factor":lambda x:matrix_factor(x) if isinstance(x,MatrixExpr) else sp.factor(x),"evaluate":lambda x:x.doit()}.get(op)
     if transform is None:raise InputError("Unknown operation.")
-    return ["=".join(pr.doprint(transform(s)) for s in sides)]
+    return ["=".join(pr.doprint(ctx.refine(transform(s))) for s in sides)]
 
 def calculate_json(request):
     try:return json.dumps({"lines":calculate(json.loads(request))})
     except ShapeError:return json.dumps({"error":"Incompatible matrix dimensions for this operation."})
     except Exception as e:return json.dumps({"error":str(e) or type(e).__name__})
+
 
