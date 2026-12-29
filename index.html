@@ -402,7 +402,7 @@ function declarationPlan(raw){
     let v=find(latex);
     if(!v){v={id:variableId(staged.length),latex,kind:'scalar',assumptions:{}};staged.push(v)}
     const current=v.kind||'scalar',next=props.kind||current;
-    if(props.kind&&current!==next&&(v.declared||current!=='scalar'||Object.keys(v.assumptions||{}).length))throw Error('This symbol already has a different declared type.');
+    if(props.kind&&current!==next&&(v.declared||v.inferred||current!=='scalar'||Object.keys(v.assumptions||{}).length))throw Error('This symbol already has a different declared type.');
     if(props.kind&&current!=='scalar'&&(v.rows!==props.rows||v.cols!==props.cols))throw Error('This symbol already has different dimensions.');
     const assumptions={...v.assumptions,...props.assumptions};
     if((assumptions.positive&&(assumptions.negative||assumptions.nonpositive))||(assumptions.negative&&assumptions.nonnegative)||(assumptions.nonnegative&&assumptions.nonpositive&&assumptions.nonzero))throw Error('These assumptions contradict an existing declaration.');
@@ -415,7 +415,7 @@ function declarationPlan(raw){
   const arrow=splitAt(text,['\\to','\\rightarrow','\\longrightarrow','→']);
   const named=assignment(text);
   const relation=splitAt(text,['=','<','>','\\lt','\\gt','\\le','\\leq','\\ge','\\geq','\\ne','\\neq','≤','≥','≠']);
-  let rewritten=text,rule=null,message='';
+  let rewritten=text,rule=null,message='',inference=null;
   if(member){
     const props=domainInfo(member[1]);
     const declared=splitNames(member[0]).map(n=>register(n,props,true));
@@ -454,7 +454,8 @@ function declarationPlan(raw){
         left='\\svapply '+macro(f)+'\\left('+args.map(macro).join(',')+'\\right)';
         patterns=args.map(alias);
       }else if((named?isVariableNotation(unmacro(lhs,staged)):simpleName(lhs))&&!/\\(?:svdiffop|svpartialop)\b/.test(lhs)){
-        left=macro(register(lhs));
+        const v=register(lhs);left=macro(v);
+        if(named&&!v.function)inference={id:v.id,rhs};
       }
       const equality=named?'=':({'\\lt':'<','\\gt':'>','≤':'\\le','≥':'\\ge','≠':'\\ne'}[rel]||rel);
       rule={latex:left+equality+rhs,patterns,condition:''};
@@ -465,7 +466,7 @@ function declarationPlan(raw){
     if(call){const f=register(call.name,{function:true});const args=call.args.map(arg=>register(arg));rewritten=macro(f)+'\\left('+args.map(macro).join(',')+'\\right)';message='Function registered.'}
     else{const declared=splitNames(text).map(n=>register(n));rewritten=declared.map(macro).join(',');message='Variable registered.'}
   }
-  return {staged,rewritten,rule,message,contributions};
+  return {staged,rewritten,rule,message,contributions,inference};
 }
 function requestVariables(library=vars){return library.filter(v=>!v.deleted).map(v=>({id:v.id,alias:alias(v),kind:v.kind||'scalar',rows:v.rows,cols:v.cols,assumptions:v.assumptions,function:v.function,domain:v.domain,symmetric:v.symmetric}))}
 function atomizeRules(list){
@@ -540,9 +541,28 @@ async function defineInline(source,raw){
   // Validate the proposed state before committing anything. Type-only
   // declarations are local and do not need to start the CAS.
   if(plan.rule){
-    const previous=vars;let rule;
-    try{vars=plan.staged;rule=atomizeRules([plan.rule])[0]}finally{vars=previous}
+    const previous=vars;let rule,rhs;
+    try{
+      vars=plan.staged;rule=atomizeRules([plan.rule])[0];
+      if(plan.inference)rhs=atomize(plan.inference.rhs);
+    }finally{vars=previous}
     $('cancelCAS').hidden=false;
+    if(plan.inference){
+      const v=plan.staged.find(v=>v.id===plan.inference.id);
+      const [result]=await calculate({op:'infer_shape',latex:rhs,variables:requestVariables(plan.staged)});
+      const shape=JSON.parse(result);
+      if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision)throw Error('Notebook definitions changed; declaration discarded.');
+      const current=v.kind||'scalar';
+      const fixed=v.declared||v.inferred||current!=='scalar'||Object.keys(v.assumptions||{}).length;
+      const compatible=current==='scalar'?shape.kind==='scalar':shape.kind!=='scalar'&&v.rows===shape.rows&&v.cols===shape.cols;
+      if(fixed&&!compatible)throw Error('Assignment does not match the existing type or dimensions of this symbol.');
+      if(fixed&&compatible)shape.kind=current;
+      // The assignment line owns its inferred type, even if a separate
+      // compatible declaration is later removed.
+      const props={...shape,inferred:true};
+      Object.assign(v,props);
+      plan.contributions.push({id:v.id,props});
+    }
     await calculate({op:'validate_rule',latex:rule.latex,rule,variables:requestVariables(plan.staged)});
     plan.rule=rule;
   }
@@ -732,6 +752,7 @@ for(const b of actions)b.onclick=async()=>{
 (saved.lines?.length?saved.lines:['']).forEach((s,i)=>line(s,null,false,saved.declarations?.[i]));
 if(!Array.isArray(saved.declarations))migrateDefinitions(vars,rules);
 syncDefinitions();restoring=false;render();save();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
+
 
 
 
