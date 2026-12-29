@@ -221,6 +221,25 @@ def differential_equation(expr,ctx):
     except sp.PolynomialError as e:raise InputError("Unsupported differential form.") from e
     return expr.xreplace(replacements)
 
+def explicit_value_equation(equation, expected=None):
+    """Treat an isolated function value as an algebraic unknown.
+
+    Keep implicit equations, derivatives, and other calls of that same function
+    intact. An ODE solver may still need the full function representation.
+    """
+    if not isinstance(equation, sp.Equality):
+        return equation
+    for call, other in ((equation.lhs, equation.rhs), (equation.rhs, equation.lhs)):
+        if not isinstance(call, AppliedUndef) or len(call.args)!=1 or not isinstance(call.args[0],sp.Symbol):
+            continue
+        if expected is not None and call!=expected:
+            continue
+        value=sp.Symbol(call.func.__name__)
+        if other.has(value) or any(f.func==call.func for f in other.atoms(AppliedUndef)):
+            continue
+        return sp.Eq(value,other,evaluate=False)
+    return equation
+
 def calculate(payload):
     op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
     if len(raw)>12000:raise InputError("Expression is too long.")
@@ -242,12 +261,16 @@ def calculate(payload):
         eq=differential_equation(sides[0]-(sides[1] if len(sides)>1 else 0),ctx)
         if not eq.has(sp.Derivative):raise InputError("Enter a differential equation using a derivative or d notation.")
         sol=sp.dsolve(eq,y)
-        return [pr.doprint(s) for s in (sol if isinstance(sol,list) else [sol])]
+        return [pr.doprint(explicit_value_equation(s,y)) for s in (sol if isinstance(sol,list) else [sol])]
     if any(v.has(Differential) for v in sides):raise InputError("Use Solve ODE for differential forms.")
     if op=="solve":
         x=ctx.symbol(payload.get("target"))
         if x is None:raise InputError("Choose a variable.")
-        eq=sides[0]-(sides[1] if len(sides)>1 else 0)
+        equation=sp.Eq(sides[0],sides[1] if len(sides)>1 else 0,evaluate=False)
+        # Old explicit ODE results contain f(x). An isolated function value can
+        # be rearranged like an ordinary symbol; do not strip arbitrary calls.
+        if len(sides)==2:equation=explicit_value_equation(equation)
+        eq=equation.lhs-equation.rhs
         if not eq.has(x):raise InputError("Selected variable is absent after simplification.")
         sol=sp.solve(eq,x)
         if not sol:raise InputError("No explicit solution found.")
