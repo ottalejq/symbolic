@@ -9,12 +9,16 @@ async function initialize() {
   const response = await fetch(new URL('./cas.py', import.meta.url));
   if (!response.ok) throw new Error('Could not load symbolic adapter');
   await pyodide.runPythonAsync(await response.text());
-  return pyodide.globals.get('calculate_json');
+  return {pyodide,calculate:pyodide.globals.get('calculate_json')};
 }
 self.onmessage = async ({data}) => {
   try {
     ready ||= initialize();
-    const calculate = await ready;
+    const {pyodide,calculate} = await ready;
+    if(data.request.op==='opt_numeric'){
+      postMessage({type:'status', message:'Loading numerical optimizer…'});
+      await pyodide.loadPackage('scipy');
+    }
     postMessage({type:'status', message:'Calculating…'});
     const result = JSON.parse(calculate(JSON.stringify(data.request)));
     postMessage({type:'result', id:data.id, ...result});
@@ -23,3 +27,4 @@ self.onmessage = async ({data}) => {
     postMessage({type:'result', id:data.id, error:error.message || String(error)});
   }
 };
+

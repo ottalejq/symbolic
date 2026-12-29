@@ -4,6 +4,7 @@ Registered MathLive commands map to symbols before any algebra. This parser does
 not execute Python supplied by the notebook.
 """
 import json
+import math
 import re
 import sympy as sp
 from sympy.printing.latex import LatexPrinter
@@ -90,6 +91,29 @@ class MatrixRank(sp.Function):
         if isinstance(a,sp.Inverse):return a.rows
 
 
+class NotebookNorm(sp.Function):
+    nargs=2
+    is_real=True
+    is_nonnegative=True
+    @classmethod
+    def eval(cls,value,p):
+        if p!=sp.oo and (p.is_number is not True or p.is_real is not True or p<1):
+            raise InputError("Use a numerical norm order p ≥ 1 or infinity.")
+        if isinstance(value,sp.MatrixBase):
+            entries=[sp.Abs(x) for x in value]
+            if p==sp.oo:return sp.Max(*entries)
+            return sp.Add(*(x**p for x in entries))**(1/p)
+        if isinstance(value,MatrixExpr):
+            if value.rows!=1 and value.cols!=1:raise InputError("Vector p-norms require a row or column vector.")
+            # Keep vector norms formal: even the 2-norm is not smooth at zero.
+            return None
+        else:return sp.Abs(value)
+
+    def _eval_power(self,exponent):
+        value,p=self.args
+        if p==2 and exponent==2 and isinstance(value,MatrixExpr):
+            return Trace(value.T*value if value.cols==1 else value*value.T)
+
 class Context:
     def __init__(self, definitions, dependent=None, independent=None):
         self.by_command = {"\\"+v["id"]: variable_object(v) for v in definitions}
@@ -123,6 +147,8 @@ class Parser:
     def __init__(self, source, ctx):
         # The differential glyph is explicitly upright; a plain d remains a variable.
         source = re.sub(r"\\mathrm\s*\{\s*d\s*\}", r"\\svdiffop ", source)
+        source = re.sub(r"\\(?:left|mleft)\s*\|",r"\\lvert ",source)
+        source = re.sub(r"\\(?:right|mright)\s*\|",r"\\rvert ",source)
         self.ts = [x for x in TOKEN.findall(source) if x not in SKIP]
         self.i=0
         self.ctx=ctx
@@ -149,7 +175,7 @@ class Parser:
         left=self.factor()
         while True:
             t=self.peek()
-            if t in (None, "}",")","]","|",",","="): break
+            if t in (None, "}",")","]","|",r"\rVert",r"\rvert",",","="): break
             if t in ("+","-"): prec=10; op=t
             elif t in ("*",r"\cdot",r"\times","/",r"\div",r"\svkron",r"\otimes"): prec=20; op=t
             else: prec=20; op="implicit"
@@ -159,6 +185,12 @@ class Parser:
             if op in ("+","-"):
                 lm,rm=isinstance(left,MatrixExpr),isinstance(right,MatrixExpr)
                 if lm and rm and left.shape!=right.shape:raise ShapeError("Matrix addition requires matching dimensions.")
+                if lm!=rm:
+                    # Natural scalar objective notation: vector inner product + scalar penalty.
+                    if lm and is_inner_product(left,self.ctx) and right!=0:
+                        left=Trace(left);lm=False
+                    elif rm and is_inner_product(right,self.ctx) and left!=0:
+                        right=Trace(right);rm=False
                 if lm!=rm:
                     if lm and right==0:right=ZeroMatrix(*left.shape)
                     elif rm and left==0:left=ZeroMatrix(*right.shape)
@@ -187,10 +219,25 @@ class Parser:
         return v
     def atom(self):
         t=self.take()
+        if t==r"\lVert":
+            value=self.expr();self.expect(r"\rVert")
+            self.expect("_");return NotebookNorm(value,self.arg())
+        if t==r"\svsubgradop":raise InputError("Formal subgradient notation is a set-valued condition, not an ordinary expression.")
+        if t in (r"\svnorm",r"\svabs"):
+            value=self.arg()
+            return NotebookNorm(value,self.arg() if t==r"\svnorm" else sp.S.One)
+        if t in (r"\min",r"\max",r"\svmin",r"\svmax"):
+            self.expect("(");args=[self.expr()]
+            while self.peek()==",":self.take();args.append(self.expr())
+            self.expect(")")
+            if any(isinstance(v,MatrixExpr) for v in args):raise InputError("Minimum and maximum require scalar arguments.")
+            return (sp.Min if t in (r"\min",r"\svmin") else sp.Max)(*args)
         if t in ("{","(","["):
             v=self.expr(); self.expect({"{":"}","(":")","[":"]"}[t]);return v
-        if t=="|":
-            v=self.expr();self.expect("|");return sp.Abs(v)
+        if t in ("|",r"\lvert"):
+            v=self.expr();self.expect("|" if t=="|" else r"\rvert")
+            if isinstance(v,MatrixExpr):raise InputError("Use a vector norm for matrix-valued expressions.")
+            return sp.Abs(v)
         if t in DIFF:
             n=sp.S.One
             if self.peek()=="^": self.take();n=self.exponent()
@@ -338,6 +385,16 @@ class NotebookPrinter(LatexPrinter):
         return r"\svdiag\left("+self._print(expr.arg)+r"\right)"
     def _print_DiagonalOf(self,expr):
         return r"\svdiagof\left("+self._print(expr.arg)+r"\right)"
+    def _print_NotebookNorm(self,expr,exp=None):
+        value=r"\left\lVert "+self._print(expr.args[0])+r"\right\rVert_{"+self._print(expr.args[1])+"}"
+        return value if exp is None else "{"+value+"}^{"+str(exp)+"}"
+    def _print_Abs(self,expr,exp=None):
+        value=r"\left|"+self._print(expr.args[0])+r"\right|"
+        return value if exp is None else "{"+value+"}^{"+str(exp)+"}"
+    def _print_Min(self,expr):
+        return r"\min\left("+", ".join(self._print(a) for a in expr.args)+r"\right)"
+    def _print_Max(self,expr):
+        return r"\max\left("+", ".join(self._print(a) for a in expr.args)+r"\right)"
     def _print_MatrixRank(self,expr,exp=None):
         value=r"\svrank\left("+self._print(expr.args[0])+r"\right)"
         return value if exp is None else value+"^{"+str(exp)+"}"
@@ -608,7 +665,7 @@ def expand_assignments(expr,assignments,ctx,hold=None):
     candidates={}
     for entry in assignments:
         key=ctx.by_name.get(entry["target"])
-        if key is not None and key!=hold:
+        if key is not None and key!=hold and not (isinstance(hold,(set,list,tuple)) and key in hold):
             candidates.setdefault(key,[]).append(entry["latex"])
     resolved={}
     visiting=set()
@@ -757,12 +814,192 @@ def differentiate(expr,target,pr,ctx):
     # Represent their action on d(target) instead of emitting opaque tensors.
     return first_variation(expr,target)
 
+def optimization_problem(payload,ctx):
+    targets=[ctx.symbol(name) for name in payload.get("targets",[])]
+    if not targets or len(set(targets))!=len(targets) or any(not isinstance(x,(sp.Symbol,MatrixSymbol)) for x in targets):
+        raise InputError("Choose one or more optimization variables.")
+    for x in targets:
+        meta=ctx.metadata.get(x,{})
+        if meta.get("domain") in ("N","Z","C") or isinstance(x,sp.Symbol) and (x.is_integer is True or x.is_real is False or meta.get("assumptions",{}).get("complex") and x.is_real is not True) or ctx.is_function(x):
+            raise InputError("Optimize currently requires continuous real variables, not integer, complex or function variables.")
+    def scalar(value):
+        if is_inner_product(value,ctx):return Trace(value)
+        if isinstance(value,MatrixExpr):raise InputError("The objective and constraints must be scalar expressions.")
+        return value
+    def expand(v):return scalar(expand_assignments(v,payload.get("assignments",[]),ctx,hold=targets))
+    sides,rel=parse_relation(payload["latex"],ctx)
+    if rel:raise InputError("Select an objective expression, not an equation.")
+    f=expand(sides[0])
+    if not any(f.has(x) for x in targets):raise InputError("The objective does not depend on the selected variables.")
+    constraints=[]
+    for x in targets:
+        flags=ctx.metadata.get(x,{}).get("assumptions",{}) or {}
+        if any(flags.get(k) for k in ("positive","negative","nonzero")):
+            raise InputError("Strict sign or nonzero restrictions are not supported as optimization domains. Use a real variable and explicit non-strict constraints.")
+        if flags.get("nonnegative") or flags.get("nonpositive"):
+            if not isinstance(x,sp.Symbol):raise InputError("Use explicit scalar constraints for optimization.")
+            constraints.append((-x if flags.get("nonnegative") else x,False))
+    for raw in payload.get("constraints",[]):
+        sides,rel=parse_relation(raw,ctx)
+        if rel not in ("=",r"\le",r"\leq",r"\ge",r"\geq"):
+            raise InputError("Constraints must be equalities or non-strict inequalities (≤ or ≥).")
+        lhs,rhs=map(expand,sides)
+        g=(rhs-lhs) if rel in (r"\ge",r"\geq") else (lhs-rhs)
+        constraints.append((g,rel=="="))
+    return f,targets,constraints
+
+def optimization_gradient(f,x,pr,ctx):
+    grad=ctx.refine(differentiate(f,x,pr,ctx))
+    if grad.has(FormalDifferential,MatrixDifferential,sp.Derivative,sp.Subs) or isinstance(x,MatrixExpr) and (not isinstance(grad,MatrixExpr) or grad.shape!=x.shape):
+        raise InputError("An explicit gradient is not available for this objective.")
+    return matrix_factor(sp.expand(grad)) if isinstance(grad,MatrixExpr) else grad
+
+def optimization_lines(payload,ctx,pr):
+    f,targets,constraints=optimization_problem(payload,ctx)
+    mode=payload["op"]; maximize=payload.get("direction")=="max"
+    if mode=="opt_prepare":
+        symbols=set().union(f.free_symbols,*(g.free_symbols for g,_ in constraints))
+        def info(x):
+            shape=list(map(int,x.shape)) if isinstance(x,MatrixSymbol) and all(d.is_Integer for d in x.shape) else None
+            if isinstance(x,MatrixSymbol) and (shape is None or math.prod(shape)>100):
+                raise InputError("Numerical optimization needs concrete matrix dimensions, at most 100 entries per symbol.")
+            return {"name":x.name,"latex":pr.doprint(x),"shape":shape}
+        params=sorted(symbols-set(targets),key=str)
+        return [json.dumps({"targets":[info(x) for x in targets],"parameters":[info(x) for x in params]})]
+    if mode=="opt_numeric":return numerical_optimize(f,targets,constraints,payload,ctx,pr)
+    if mode=="opt_stationary" and constraints:raise InputError("Use KKT for constrained problems.")
+    nonsmooth=(sp.Abs,NotebookNorm,sp.Min,sp.Max,sp.sign,sp.Piecewise)
+    def nonsmooth_in(v,x):return any(a.has(x) for a in v.atoms(*nonsmooth))
+    def zero(x):return pr.doprint(zero_like(x))
+    if mode=="opt_subgradient":
+        if maximize:raise InputError("Subgradient stationarity is for minimization. Negate a concave objective first.")
+        if constraints:raise InputError("Use KKT for smooth constrained objectives; nonsmooth constrained calculus is not implemented.")
+        lines=[]
+        for x in targets:
+            smooth=[];rough=[]
+            for term in sp.Add.make_args(f):
+                (rough if nonsmooth_in(term,x) else smooth).append(term)
+            grad=optimization_gradient(sp.Add(*smooth),x,pr,ctx)
+            parts=[] if is_zero(grad) else [pr.doprint(grad)]
+            for term in rough:
+                coefficient,rest=term.as_independent(x,as_Add=False)
+                # Positive scaling of a subdifferential is valid; otherwise
+                # leave the entire nonsmooth term inside the formal operator.
+                if coefficient.is_nonnegative is not True:coefficient,rest=sp.S.One,term
+                sub=r"\svsubgradop_{"+pr.doprint(x)+r"}\left("+pr.doprint(rest)+r"\right)"
+                parts.append(("" if coefficient==1 else pr.doprint(coefficient)+r"\cdot ")+sub)
+            # Multiple nonsmooth terms can require a sum-rule qualification.
+            # Keep their sum as a single formal subdifferential, without assuming convexity.
+            if len(rough)>1:
+                parts=([] if is_zero(grad) else [pr.doprint(grad)])+[r"\svsubgradop_{"+pr.doprint(x)+r"}\left("+pr.doprint(sp.Add(*rough))+r"\right)"]
+            lines.append(zero(x)+(r"\in " if rough else "=")+("+".join(parts) if parts else zero(x)))
+        return lines
+    if mode not in ("opt_stationary","opt_kkt"):raise InputError("Unknown optimization mode.")
+    if any(nonsmooth_in(v,x) for v in [f,*[g for g,_ in constraints]] for x in targets):
+        raise InputError("Nonsmooth objective or constraint. Use Subgradient (unconstrained) or Numerical.")
+    lag=-f if maximize else f
+    multiplier_rows=[]
+    if mode=="opt_kkt":
+        if not constraints:raise InputError("Select at least one constraint line for KKT.")
+        used=set(f.free_symbols).union(*(g.free_symbols for g,_ in constraints))
+        names={str(x) for x in used}|{str(x) for x in ctx.by_name}
+        for i,(g,equality) in enumerate(constraints,1):
+            while "mu_"+str(i) in names:i+=1
+            name="mu_"+str(i);names.add(name);mu=sp.Symbol(name,real=True)
+            lag+=mu*g
+            multiplier_rows.append((mu,g,equality))
+    lines=[zero(x)+"="+pr.doprint(optimization_gradient(lag,x,pr,ctx)) for x in targets]
+    for mu,g,equality in multiplier_rows:
+        lines.append(pr.doprint(g)+("=" if equality else r"\le ")+"0")
+        if not equality:lines.extend([pr.doprint(mu)+r"\ge 0",pr.doprint(mu*g)+"=0"])
+    return lines
+
+def numerical_optimize(f,targets,constraints,payload,ctx,pr):
+    import numpy as np
+    from scipy.optimize import minimize
+    symbols=set().union(f.free_symbols,*(g.free_symbols for g,_ in constraints))
+    parameters=sorted(symbols-set(targets),key=str)
+    values=payload.get("values",{})
+    substitutions={};unknowns=[];initial=[];ranges=[]
+    def numbers(x,count,default=None):
+        entries=values.get(x.name,default)
+        if not isinstance(entries,list) or len(entries)!=count:raise InputError("Supply "+str(count)+" numeric value(s) for "+x.name+".")
+        try:result=[float(v) for v in entries]
+        except (ValueError,TypeError):raise InputError("Use finite numerical entries.")
+        if not all(math.isfinite(v) for v in result):raise InputError("Use finite numerical entries.")
+        return result
+    for x in [*targets,*parameters]:
+        shape=None
+        if isinstance(x,MatrixSymbol):
+            if not all(d.is_Integer for d in x.shape):raise InputError("Declare numerical matrix sizes first.")
+            shape=tuple(map(int,x.shape))
+        count=math.prod(shape) if shape else 1
+        if count>100:raise InputError("Use at most 100 entries per numerical symbol.")
+        if x in targets:
+            start=len(unknowns);arr=[sp.Dummy(real=True) for _ in range(count)];unknowns+=arr
+            initial+=numbers(x,count,[0]*count);ranges.append((x,start,start+count,shape))
+        else:
+            supplied=numbers(x,count)
+            flags=ctx.metadata.get(x,{}).get("assumptions",{}) or {}
+            for v in supplied:
+                if ((flags.get("positive") and v<=0) or (flags.get("negative") and v>=0)
+                    or (flags.get("nonnegative") and v<0) or (flags.get("nonpositive") and v>0)
+                    or (flags.get("nonzero") and v==0) or (flags.get("integer") and not v.is_integer())):
+                    raise InputError("Numerical parameter values must respect declared assumptions.")
+            arr=list(map(sp.Float,supplied))
+        substitutions[x]=sp.ImmutableMatrix(*shape,arr) if shape else arr[0]
+    if len(unknowns)>100:raise InputError("Use at most 100 numerical unknowns.")
+    def explicit(v):
+        v=v.xreplace(substitutions).doit()
+        if isinstance(v,sp.MatrixBase) and v.shape==(1,1):v=v[0,0]
+        if v.free_symbols-set(unknowns):raise InputError("Provide values for every parameter.")
+        return v
+    f=explicit(f)
+    if payload.get("direction")=="max":f=-f
+    conditions=[(explicit(g),eq) for g,eq in constraints]
+    # Epigraph reformulation for positive weighted absolute-value terms,
+    # including vector L1 penalties. SLSQP then solves a smooth constrained problem.
+    f=sp.expand(f)
+    for term in sp.Add.make_args(f):
+        coefficient,rest=term.as_coeff_Mul()
+        if coefficient.is_positive and isinstance(rest,sp.Abs):
+            a=rest.args[0];aux=sp.Dummy(real=True)
+            fn=sp.lambdify(unknowns,a,"numpy")
+            initial.append(abs(float(fn(*initial)))+0.001)
+            unknowns.append(aux);f=f-term+coefficient*aux
+            conditions.extend([(a-aux,False),(-a-aux,False)])
+    def fun(v):
+        fn=sp.lambdify(unknowns,v,"numpy")
+        def evaluate(z):
+            with np.errstate(all="ignore"):result=float(fn(*z))
+            return result
+        return evaluate
+    objective=fun(f)
+    scipy_constraints=[{"type":"eq" if eq else "ineq","fun":fun(g) if eq else (lambda z,fn=fun(g):-fn(z))} for g,eq in conditions]
+    result=minimize(objective,np.array(initial,dtype=float),method="SLSQP" if conditions else "Powell",constraints=scipy_constraints,options={"maxiter":1000,"ftol":1e-10} if conditions else {"maxiter":1000,"ftol":1e-10,"xtol":1e-9})
+    if not result.success or not np.all(np.isfinite(result.x)) or not math.isfinite(result.fun):
+        raise InputError("Numerical optimization did not converge: "+str(result.message))
+    if any(abs(fun(g)(result.x))>1e-6 if eq else fun(g)(result.x)>1e-6 for g,eq in conditions):raise InputError("Numerical result did not satisfy the constraints.")
+    def decimal(v):return format(float(v),".9g") if abs(v)>=1e-10 else "0"
+    def fmt(v):
+        s=decimal(v)
+        if "e" in s:
+            a,b=s.split("e");return a+r"\cdot 10^{"+str(int(b))+"}"
+        return s
+    lines=[]
+    for x,start,end,shape in ranges:
+        vals=[fmt(v) for v in result.x[start:end]]
+        rhs=(r"\begin{bmatrix}"+r"\\".join("&".join(vals[j:j+shape[1]]) for j in range(0,len(vals),shape[1]))+r"\end{bmatrix}") if shape else vals[0]
+        lines.append(pr.doprint(x)+r"\approx "+rhs)
+    return lines
+
 def calculate(payload):
     op=payload["op"]; raw=payload["latex"]; defs=payload.get("variables",[])
     if len(raw)>12000:raise InputError("Expression is too long.")
     ctx=Context(defs,payload.get("dependent") if op=="ode" else None,payload.get("independent") if op=="ode" else None)
     pr=NotebookPrinter(ctx)
     if op=="validate_variables":return []
+    if op.startswith("opt_"):return optimization_lines(payload,ctx,pr)
     sides,relation=parse_relation(raw,ctx)
     sides=[ctx.refine(side) for side in sides]
     if op=="infer_shape":
