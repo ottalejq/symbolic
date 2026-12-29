@@ -1,7 +1,23 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f6f7fa"><link rel="manifest" href="manifest.json"><title>Symbolic</title><script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script><style>
-*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#172033;background:#f6f7fa;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #ddd}h1{font-size:20px;margin:0 auto 0 4px}button,input{font:inherit}button{border:1px solid #dce0e7;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#243d75;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #edf0f5;padding:12px 0}article.active{border-left:3px solid #4169ae;padding-left:6px}article span{color:#8790a0;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#e4edff}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:38px;padding:7px 12px;font-size:14px;white-space:nowrap;background:#e8eef9;border-color:#d6e0f2;color:#243d75}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#596579;padding:4px 10px;min-height:22px}dialog{border:1px solid #ddd;border-radius:14px;width:min(92%,420px)}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#varlist{max-height:30vh;overflow:auto}#varlist div{display:flex;justify-content:space-between;align-items:center;margin:5px 0}#panel[hidden]{display:none}
-</style><header><h1>Symbolic</h1><button id="manage">Variables</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="keys" id="keys"></div></div></footer><dialog id="variables"><h2>Variable library</h2><div id="varlist"></div><form id="addvar"><label>Internal name<input id="vname" required pattern="[A-Za-z][A-Za-z0-9_]*" placeholder="sigma_max"></label><label>Display notation (LaTeX)<input id="vlatex" required placeholder="\sigma_{\mathrm{max}}"></label><button>Add variable</button><button type="button" id="closevars">Done</button></form></dialog><script>
-window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=saved.vars||[{name:'sigma_max',latex:'\\sigma_{\\mathrm{max}}'},{name:'F_axial',latex:'F_{\\mathrm{axial}}'},{name:'A_cross',latex:'A_{\\mathrm{cross}}'},{name:'x',latex:'x'},{name:'y',latex:'y'}],active=null,mode='Symbolic';const fields=()=>[...document.querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);f.value=value;f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s);save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['∂','\\partial'],['lim','\\lim_{#?}'],['e','e']]};function render(){
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#172033;background:#f6f7fa;height:100dvh;display:flex;flex-direction:column}header,nav,.bar{display:flex;gap:6px;align-items:center;padding:8px}header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #ddd}h1{font-size:20px;margin:0 auto 0 4px}button,input{font:inherit}button{border:1px solid #dce0e7;background:white;color:inherit;border-radius:8px;padding:9px;min-height:36px;cursor:pointer;touch-action:manipulation}button.on{background:#243d75;color:white}main{flex:1;overflow:auto;padding:12px;background:white}article{display:flex;align-items:center;gap:8px;border-bottom:1px solid #edf0f5;padding:12px 0}article.active{border-left:3px solid #4169ae;padding-left:6px}article span{color:#8790a0;font-size:12px}math-field{flex:1;min-width:0;font-size:24px;border:0;outline:none;--contains-highlight-background-color:#e4edff}math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}footer{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ddd}nav button{flex:1;min-width:0}.variable-keys{display:flex;gap:5px;overflow-x:auto;padding:0 8px 6px;scrollbar-width:thin}.variable-keys[hidden]{display:none}.variable-keys button{flex:0 0 auto;min-height:44px;padding:4px 11px;font-size:14px;white-space:nowrap;background:#e8eef9;border-color:#d6e0f2;color:#243d75}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 8px 8px}.keys button{font-size:19px;padding:6px;min-width:0}.bar{overflow:auto}.bar button{white-space:nowrap}#status{font-size:12px;color:#596579;padding:4px 10px;min-height:22px}dialog{border:1px solid #ddd;border-radius:14px;width:min(96%,440px);max-height:92dvh;padding:14px;overflow:auto}dialog h2{font-size:19px;margin:0 0 10px}dialog::backdrop{background:#17203355}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dialog-head h2{margin:0}.math-preview{display:inline-block;flex:none;min-width:0;font-size:20px;color:inherit;background:transparent;padding:0;pointer-events:none;vertical-align:middle;--caret-color:transparent}.composer{border:1px solid #dce0e7;border-radius:10px;padding:6px;margin:8px 0;background:#f6f7fa}.composer math-field{display:block;width:100%;min-height:62px;font-size:32px;background:transparent}.composer-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.composer-tabs button{padding:6px 2px;font-size:13px}.composer-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.composer-grid button{padding:5px 0;min-height:38px;font-size:19px}.modifier-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.modifier-grid button{min-width:0;background:#e8eef9;font-size:16px;padding:5px 0}.composer-tools{display:flex;gap:5px;margin:8px 0}.composer-tools button{flex:1;padding:6px}.dialog-error{min-height:18px;font-size:12px;color:#a52a30;margin:6px 0}.primary{background:#243d75;color:white;width:100%;font-weight:600}.variable-library{display:flex;gap:5px;flex-wrap:wrap;max-height:90px;overflow:auto;margin:8px 0}.variable-library .saved-symbol{background:#e8eef9;border:1px solid #d6e0f2;border-radius:8px;padding:3px 8px;display:inline-flex;align-items:center}.target-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:12px 0}.target-grid button{min-width:56px;background:#e8eef9}.target-other{display:flex;gap:6px;align-items:center}.target-other input{flex:1;min-width:0}.section-label{font-size:12px;color:#596579;margin:8px 0 4px}dialog input{width:100%;padding:10px;margin:6px 0}dialog label{display:block}#panel[hidden]{display:none}
+</style><header><h1>Symbolic</h1><button id="manage">Variables</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions"><button data-op="simplify">Simplify</button><button data-op="expand">Expand</button><button data-op="factor">Factor</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button></div><div class="bar"><button id="prev">↑</button><button id="next">↓</button><button id="left">←</button><button id="right">→</button><button id="del">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div><div id="panel"><nav id="tabs"></nav><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><div class="keys" id="keys"></div></div></footer><dialog id="variables">
+  <div class="dialog-head"><h2>Variables</h2><button type="button" id="closevars">Done</button></div>
+  <div class="section-label">Saved variables</div><div class="variable-library" id="varlist"></div>
+  <div class="section-label">New variable</div>
+  <div class="composer"><math-field id="varEditor" math-virtual-keyboard-policy="manual" aria-label="Variable notation" placeholder="x"></math-field></div>
+  <div class="composer-tools" id="composerTools"></div>
+  <div class="modifier-grid" id="modifierKeys" aria-label="Notation modifiers"></div>
+  <div class="composer-tabs" id="composerTabs" aria-label="Symbol sets"></div>
+  <div class="composer-grid" id="composerKeys"></div>
+  <div class="dialog-error" role="status" id="varError"></div>
+  <button type="button" class="primary" id="addvar">Save variable</button>
+</dialog>
+<dialog id="targetDialog">
+  <div class="dialog-head"><h2 id="targetTitle">Choose variable</h2><button type="button" id="cancelTarget">Cancel</button></div>
+  <div class="target-grid" id="targetKeys"></div>
+  <form id="otherTarget" class="target-other"><input id="otherSymbol" type="text" autocapitalize="off" autocomplete="off" maxlength="1" pattern="[A-Za-z]" required placeholder="Other letter" aria-label="Other single-letter variable"><button>Use</button></form>
+</dialog><script>
+window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=saved.vars||[{name:'sigma_max',latex:'\\sigma_{\\mathrm{max}}'},{name:'F_axial',latex:'F_{\\mathrm{axial}}'},{name:'A_cross',latex:'A_{\\mathrm{cross}}'},{name:'x',latex:'x'},{name:'y',latex:'y'}],active=null,mode='Symbolic';const fields=()=>[...$('paper').querySelectorAll('math-field')];function save(){try{localStorage.setItem('symbolic-v1',JSON.stringify({vars,lines:fields().map(f=>f.value)}))}catch{status('Local storage unavailable')}}function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.classList.toggle('active',x===f));if(focus)f.focus()}function line(value='',after=null,focus=true){let row=document.createElement('article'),n=document.createElement('span'),f=document.createElement('math-field');f.setAttribute('math-virtual-keyboard-policy','manual');row.append(n,f);if(after)after.parentElement.after(row);else $('paper').append(row);f.value=value;f.addEventListener('focusin',()=>select(f,false));f.addEventListener('input',save);f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();line('',f)}});fields().forEach((x,i)=>x.parentElement.firstChild.textContent=String(i+1).padStart(2,'0'));select(f,focus);save();return f}function insert(s){if(active){active.focus();active.insert(s);save()}}const tables={Operators:[['+','+'],['−','-'],['×','\\cdot'],['=','='],['(', '('],[')',')'],['a/b','\\frac{#?}{#?}'],['xⁿ','^{#?}'],['√','\\sqrt{#?}'],['xₙ','_{#?}'],['<','<'],['>','>']],Numbers:'7894561230.'.split('').map(x=>[x,x]).concat([['π','\\pi']]),Advanced:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],['∂','\\partial'],['lim','\\lim_{#?}'],['e','e']]};function render(){
   const tabs=$('tabs'),variableKeys=$('variableKeys'),keys=$('keys');
   tabs.replaceChildren();
   for(const [t,label] of [['Symbolic','Symbolic'],['Numbers','123'],['Advanced','Advanced']]){
@@ -19,11 +35,139 @@ window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getEle
   variableKeys.replaceChildren();
   variableKeys.hidden=mode!=='Symbolic';
   if(mode==='Symbolic'){
-    for(const v of vars)key(variableKeys,v.name,v.latex);
+    for(const v of vars){
+      const b=mathButton(v.latex,()=>insert(v.latex));
+      variableKeys.append(b);
+    }
     variableKeys.scrollLeft=scroll;
   }
   keys.replaceChildren();
   for(const [label,value] of tables[mode==='Symbolic'?'Operators':mode])key(keys,label,value);
-}function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('del').onclick=()=>command('deleteBackward');$('prev').onclick=()=>select(fields()[Math.max(0,fields().indexOf(active)-1)]);$('next').onclick=()=>select(fields()[Math.min(fields().length-1,fields().indexOf(active)+1)]);$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);if(fs.length===1){active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=i+1);save()};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function varlist(){$('varlist').replaceChildren();vars.forEach(v=>{let r=document.createElement('div'),s=document.createElement('span');s.textContent=v.name+' : '+v.latex;r.append(s);$('varlist').append(r)})}$('manage').onclick=()=>{varlist();$('variables').showModal()};$('closevars').onclick=()=>$('variables').close();$('addvar').onsubmit=e=>{e.preventDefault();let name=$('vname').value.trim(),latex=$('vlatex').value.trim();if(vars.some(v=>v.name===name||v.latex===latex)){alert('Variable already exists');return}vars.push({name,latex});e.target.reset();varlist();render();save()};
+}function command(c){if(active){active.focus();active.executeCommand(c);save()}}$('left').onclick=()=>command('moveToPreviousChar');$('right').onclick=()=>command('moveToNextChar');$('del').onclick=()=>command('deleteBackward');$('prev').onclick=()=>select(fields()[Math.max(0,fields().indexOf(active)-1)]);$('next').onclick=()=>select(fields()[Math.min(fields().length-1,fields().indexOf(active)+1)]);$('newline').onclick=()=>line('',active);$('remove').onclick=()=>{let fs=fields(),i=fs.indexOf(active);if(fs.length===1){active.value=''}else{active.parentElement.remove();select(fields()[Math.max(0,i-1)])}fields().forEach((f,i)=>f.parentElement.firstChild.textContent=i+1);save()};$('toggle').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('toggle').textContent=$('panel').hidden?'Show keys':'Hide keys'};function mathPreview(latex){
+  const f=document.createElement('math-field');
+  f.setAttribute('read-only','');f.setAttribute('math-virtual-keyboard-policy','manual');
+  f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.className='math-preview';f.value=latex;
+  return f;
+}
+function mathButton(latex,action){
+  const b=document.createElement('button');b.type='button';
+  b.setAttribute('aria-label',latex);b.append(mathPreview(latex));
+  b.onpointerdown=e=>e.preventDefault();b.onclick=action;return b;
+}
+function varlist(){
+  $('varlist').replaceChildren();
+  for(const v of vars){
+    const s=document.createElement('span');s.className='saved-symbol';
+    s.append(mathPreview(v.latex));$('varlist').append(s);
+  }
+}
+const editor=$('varEditor');
+let alphabet='Latin',upper=false;
+const greekLower=['alpha','beta','gamma','delta','epsilon','varepsilon','zeta','eta','theta','vartheta','iota','kappa','lambda','mu','nu','xi','omicron','pi','varpi','rho','varrho','sigma','varsigma','tau','upsilon','phi','varphi','chi','psi','omega'];
+const greekUpper=['A','B','Gamma','Delta','E','Z','H','Theta','I','K','Lambda','M','N','Xi','O','Pi','P','Sigma','T','Upsilon','Phi','X','Psi','Omega'];
+const greekLowerGlyphs=[...'αβγδϵεζηθϑικλμνξοπϖρϱσςτυϕφχψω'];
+const greekUpperGlyphs=[...'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'];
+function editorInsert(value,options={}){
+  editor.focus();editor.insert(value,{format:'latex',...options});$('varError').textContent='';
+}
+function smallKey(container,label,action,title){
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  if(title)b.setAttribute('aria-label',title);
+  b.onpointerdown=e=>e.preventDefault();b.onclick=action;container.append(b);
+}
+function composerKeyboard(){
+  const tabs=$('composerTabs'),keys=$('composerKeys');tabs.replaceChildren();keys.replaceChildren();
+  for(const [id,label] of [['Latin','ABC'],['Greek','αβγ'],['Other','123 · #']]){
+    smallKey(tabs,label,()=>{alphabet=id;composerKeyboard()});
+    const b=tabs.lastChild;b.className=alphabet===id?'on':'';
+    b.setAttribute('aria-pressed',String(alphabet===id));
+  }
+  smallKey(tabs,upper?'⇧ ABC':'⇧ abc',()=>{upper=!upper;composerKeyboard()},'Toggle uppercase');
+  tabs.lastChild.setAttribute('aria-pressed',String(upper));
+  tabs.lastChild.className=upper?'on':'';
+  tabs.lastChild.disabled=alphabet==='Other';
+  let symbols;
+  if(alphabet==='Latin'){
+    symbols=[...(upper?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'abcdefghijklmnopqrstuvwxyz')].map(c=>[c,c]);
+  }else if(alphabet==='Greek'){
+    symbols=(upper?greekUpper:greekLower).map((name,i)=>[(upper?greekUpperGlyphs:greekLowerGlyphs)[i],name==='omicron'?'o':name.length===1?name:'\\'+name]);
+  }else{
+    symbols=[...'1234567890,.;:-+'].map(c=>[c,c]).concat([['′',"'"],['∞','\\infty'],['°','^{\\circ}'],['∂','\\partial'],['∇','\\nabla'],['ℏ','\\hbar'],['ℓ','\\ell'],['∗','\\ast']]);
+  }
+  for(const [label,value] of symbols)smallKey(keys,label,()=>editorInsert(value));
+}
+function setupComposer(){
+  const modifiers=[
+    ['xₙ','_{#?}','Subscript'],
+    ['xⁿ','^{#?}','Superscript'],
+    ['x̂','\\hat{#@}','Hat'],
+    ['x̄','\\overline{#@}','Overline'],
+    ['x⃗','\\vec{#@}','Vector arrow'],
+    ['ẋ','\\dot{#@}','Dot'],
+    ['ẍ','\\ddot{#@}','Double dot'],
+    ['x̃','\\tilde{#@}','Tilde'],
+    ['𝐱','\\mathbf{#@}','Bold'],
+    ['abc','\\mathrm{#?}','Upright text'],
+    ['𝒙','\\mathcal{#@}','Script'],
+    ['𝕩','\\mathbb{#@}','Blackboard bold'],
+    ['𝔵','\\mathfrak{#@}','Fraktur'],
+    ['x̲','\\underline{#@}','Underline'],
+    ['x̌','\\check{#@}','Check accent']
+  ];
+  for(const [label,value,title] of modifiers)smallKey($('modifierKeys'),label,()=>editorInsert(value),title);
+  for(const [label,cmd,title] of [['←','moveToPreviousChar','Move left'],['→','moveToNextChar','Move right'],['⇥','moveToNextPlaceholder','Next field'],['⌫','deleteBackward','Delete'],['Clear',null,'Clear variable']]){
+    smallKey($('composerTools'),label,()=>{editor.focus();if(cmd)editor.executeCommand(cmd);else editor.value='';$('varError').textContent=''},title);
+  }
+  composerKeyboard();
+}
+function saveVariable(){
+  const latex=editor.value.trim(),canonical=normalized(latex);
+  const error=$('varError');
+  if(!canonical||/\\placeholder|\\square|\\error/.test(latex)||/\{\s*\}/.test(latex)){
+    error.textContent='Complete the variable notation first.';return;
+  }
+  if(vars.some(v=>normalized(v.latex)===canonical)){
+    error.textContent='This variable already exists.';return;
+  }
+  vars.push({latex});editor.value='';error.textContent='';
+  varlist();render();save();editor.focus();
+}
+$('manage').onclick=()=>{varlist();$('varError').textContent='';$('variables').showModal();editor.focus()};
+$('closevars').onclick=()=>$('variables').close();
+$('addvar').onclick=saveVariable;
+setupComposer();
+function chooseVariable(m,expressions,op){
+  const dlg=$('targetDialog'),keys=$('targetKeys');
+  return new Promise(resolve=>{
+    keys.replaceChildren();$('otherSymbol').value='';
+    $('targetTitle').textContent={solve:'Solve for',diff:'Differentiate with respect to',integrate:'Integrate with respect to'}[op];
+    const used=v=>expressions.some(s=>s.includes(v.id));
+    const ordered=[...m].sort((a,b)=>Number(used(b))-Number(used(a)));
+    for(const v of ordered)keys.append(mathButton(v.latex,()=>dlg.close(v.id)));
+    dlg.returnValue='';
+    $('cancelTarget').onclick=()=>dlg.close('');
+    $('otherTarget').onsubmit=e=>{e.preventDefault();const letter=$('otherSymbol').value.trim();if(/^[A-Za-z]$/.test(letter))dlg.close(m.find(v=>v.latex===letter)?.id||letter)};
+    dlg.addEventListener('close',()=>resolve(dlg.returnValue||null),{once:true});
+    dlg.showModal();
+  });
+}
 // Replace registered notation with unique alphabetic CAS identifiers before parsing.
-function normalized(s){return s.replace(/\\left|\\right/g,'').replace(/\s/g,'')}function mapping(){return vars.map((v,i)=>({...v,id:'zzsymbol'+i+'zz',latex:normalized(v.latex)})).sort((a,b)=>b.latex.length-a.latex.length)}function toCAS(s,m){s=normalized(s);for(const v of m){if(v.latex.length===1){s=s.replace(new RegExp('(?<![A-Za-z\\\\])'+v.latex+'(?![A-Za-z])','g'),v.id)}else{s=s.split(v.latex).join(v.id)}}return nerdamer.convertFromLaTeX(s).toString()}function fromCAS(s,m){let latex=nerdamer(s).toTeX();for(const v of m)latex=latex.split(v.id).join(v.latex);return latex}document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{try{if(!window.nerdamer)throw Error('Symbolic engine not loaded');let m=mapping(),op=b.dataset.op,raw=active.value;if(!raw)throw Error('Enter an expression first');let sides=raw.split('=');if(sides.length>2)throw Error('Use one equality per line');let expr=sides.map(s=>toCAS(s,m)),result;if(['solve','diff','integrate'].includes(op)){let name=prompt('Variable name (as in library)','x');if(name===null)return;let v=m.find(v=>v.name===name)?.id||name;if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(v))throw Error('Invalid variable name');if(op==='solve'){result=fromCAS('solve(('+expr[0]+')-('+ (expr[1]||'0')+'),'+v+')',m)}else{if(expr.length>1)throw Error('Select an expression without an equals sign');result=fromCAS(op+'('+expr[0]+','+v+')',m)}}else{result=expr.map(s=>fromCAS(op+'('+s+')',m)).join('=')}line(result,active);status('Result inserted below')}catch(e){status('Calculation failed: '+e.message)}});(saved.lines?.length?saved.lines:['']).forEach(s=>line(s,null,false));render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
+function normalized(s){return s.replace(/\\left\b|\\right\b/g,'').replace(/(\\[A-Za-z]+)\s+(?=[A-Za-z])/g,'$1\u0001').replace(/\s/g,'').replace(/\u0001/g,' ')}
+function mapping(){return vars.map((v,i)=>({...v,id:'zzsymbol'+i+'zz',latex:normalized(v.latex)})).sort((a,b)=>b.latex.length-a.latex.length)}
+function toCAS(s,m){
+  s=normalized(s);
+  // Match each registered notation once; never rewrite generated identifiers.
+  const entries=m.filter(v=>v.latex);
+  if(entries.length){
+    const escapeRegex=value=>value.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
+    const parts=entries.map(v=>{
+      const token=v.latex;
+      const before=/^[A-Za-z]/.test(token)?'(?<![A-Za-z\\\\])':'';
+      const after=/[A-Za-z]$/.test(token)?'(?![A-Za-z])':'';
+      return before+escapeRegex(token)+after;
+    });
+    const aliases=new Map(entries.map(v=>[v.latex,v.id]));
+    s=s.replace(new RegExp(parts.join('|'),'g'),token=>aliases.get(token));
+  }
+  return nerdamer.convertFromLaTeX(s).toString();
+}function fromCAS(s,m){let latex=nerdamer(s).toTeX();for(const v of m)latex=latex.split(v.id).join(v.latex);return latex}document.querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{try{if(!window.nerdamer)throw Error('Symbolic engine not loaded');let m=mapping(),op=b.dataset.op,raw=active.value;if(!raw)throw Error('Enter an expression first');let sides=raw.split('=');if(sides.length>2)throw Error('Use one equality per line');let expr=sides.map(s=>toCAS(s,m)),result;if(['solve','diff','integrate'].includes(op)){let v=await chooseVariable(m,expr,op);if(v===null)return;if(op==='solve'){result=fromCAS('solve(('+expr[0]+')-('+ (expr[1]||'0')+'),'+v+')',m)}else{if(expr.length>1)throw Error('Select an expression without an equals sign');result=fromCAS(op+'('+expr[0]+','+v+')',m)}}else{result=expr.map(s=>fromCAS(op+'('+s+')',m)).join('=')}line(result,active);status('Result inserted below')}catch(e){status('Calculation failed: '+e.message)}});(saved.lines?.length?saved.lines:['']).forEach(s=>line(s,null,false));render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline setup unavailable'));});</script></html>
