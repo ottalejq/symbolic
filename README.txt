@@ -67,3 +67,5 @@ General calculus, set equations and recurrence evaluation:
 Optional development check: python test_nonlinear.py (SymPy installed).
 
 Optional analytical regression check: python test_analytical.py (SymPy installed).
+
+Optimization explanations and qualifications appear in the status area, not as editable math lines. Simplify (Automatic, Expanded, Factored, Evaluated only) preserves supported formal membership/subgradient conditions and does not require the penalty coefficient's sign to be known. Solve still requires the hypotheses for an explicit solution; for a general LASSO use the original objective with Optimize.

@@ -27,7 +27,7 @@ html,body{touch-action:pan-x pan-y}
 input:not([type=checkbox]),select,textarea{font-size:16px}
 #actions{padding:5px 8px;gap:5px}
 #actions button{padding:6px 9px}
-#status{padding:3px 8px;min-height:0}
+#status{padding:3px 8px;min-height:0;max-height:4.5em;overflow-y:auto}
 #status:empty{display:none}
 #tabs{padding:4px 8px;gap:5px}
 #tabs button{padding:5px 3px;min-height:36px}
@@ -959,13 +959,13 @@ function getWorker(){
       }
     }else if(data.type==='result'&&pending&&data.id===pending.id){
       const p=pending;pending=null;clearTimeout(p.timer);
-      if(data.error)p.reject(new Error(data.error));else p.resolve(data.lines);
+      if(data.error)p.reject(new Error(data.error));else p.resolve(p.withNotes?data:data.lines);
     }
   };
   w.onerror=()=>{if(w===worker)stopWorker('SymPy could not start. Check your connection and try again.')};
   worker=w;return w;
 }
-function calculate(request){
+function calculate(request,withNotes=false){
   const commands=new Set(request.variables.map(v=>'\\'+v.id));
   const sources=[request.latex,request.lhs,request.rhs,request.collect,...(request.constraints||[]),...(request.equations||[]),...(request.rules||[]).flatMap(r=>[r.latex,r.condition]),request.rule?.latex,request.rule?.condition];
   const missing=sources.flatMap(x=>tokens(x||'')).find(t=>/^\\svvar[a-z]+$/.test(t.value)&&!commands.has(t.value));
@@ -973,7 +973,7 @@ function calculate(request){
   const w=getWorker();status('Preparing SymPy…');
   return new Promise((resolve,reject)=>{
     const id=++requestId;
-    pending={id,resolve,reject,timer:setTimeout(()=>stopWorker('SymPy loading timed out. Check your connection.'),180000)};
+    pending={id,resolve,reject,withNotes,timer:setTimeout(()=>stopWorker('SymPy loading timed out. Check your connection.'),180000)};
     w.postMessage({id,request});
   });
 }
@@ -1057,14 +1057,19 @@ for(const b of actions)b.onclick=async()=>{
     checkSource();
     if(missingReference(latex)&&op!=='system')throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     $('cancelCAS').hidden=false;
-    const results=await calculate(request);
+    const {lines:results,notes=[]}=await calculate(request,true);
     if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision){status('Notebook changed; calculation result discarded.');return}
     let after=source;
-    for(const result of results)after=line(result,after);
+    const showStart=op.startsWith('opt_')||tokens(latex).some(t=>t.value==='\\in'||t.value==='∈');
+    for(const result of results){
+      after=line(result,after,!showStart);
+      if(showStart)after.position=0;
+    }
+    if(showStart&&after!==source){select(after);after.position=0;after.scrollIntoView({block:'nearest'});}
     if(op==='iterate')status('Iteration result inserted · no automatic convergence guarantee.');
     else if(op==='opt_numeric')status('Numerical candidate inserted · local solver; global optimality not guaranteed.');
-    else if(op==='opt_conditions')status('Optimality conditions inserted · check convexity, regularity and constraint qualification.');
-    else if(['opt_curvature','opt_smoothness'].includes(op))status('Analytical properties of the objective inserted · unproven properties are marked.');
+    else if(op==='opt_conditions')status(notes.join(' ')||'Stationarity condition inserted · not a proof of optimality.');
+    else if(['opt_curvature','opt_smoothness'].includes(op))status(notes.join(' ')||'Analytical properties inserted.');
     else if(op==='total_diff')status('First-order total differential inserted · ordinary calculus, not Itô.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
     else if(op==='diff'&&m.some(v=>v.alias===request.target&&v.kind!=='scalar')&&results.some(r=>r.includes('\\svdiffop')))status('Directional differential inserted · action on the selected variable’s differential.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
     else status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');
