@@ -15,10 +15,6 @@ self.onmessage = async ({data}) => {
   try {
     ready ||= initialize();
     const {pyodide,calculate} = await ready;
-    if(data.request.op==='opt_numeric'){
-      postMessage({type:'status', message:'Loading numerical optimizer…'});
-      await pyodide.loadPackage('scipy');
-    }
     postMessage({type:'status', message:'Calculating…'});
     const result = JSON.parse(calculate(JSON.stringify(data.request)));
     postMessage({type:'result', id:data.id, ...result});

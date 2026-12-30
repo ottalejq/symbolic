@@ -55,7 +55,7 @@ input:not([type=checkbox]),select,textarea{font-size:16px}
 #targetKeys .choice-option{flex:1 1 auto;font-size:14px;padding:6px 8px;background:var(--key);color:var(--text)}
 .rule-order{font-size:12px;font-weight:600;min-width:1em}
 math-field{--primary-color:var(--text);--smart-fence-color:var(--muted);--placeholder-color:var(--muted);--correct-color:var(--text);--incorrect-color:var(--text);--latex-color:var(--text);--accent-color:var(--accent)}
-</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀︎</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions" aria-label="Mathematical operations"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="rewrite">Rewrite</button><button data-op="optimize">Optimize</button><button id="cancelCAS" hidden>Cancel calculation</button></div><section id="operationPanel" hidden aria-label="Operation options"><div class="operation-head"><strong id="targetTitle"></strong><button type="button" id="cancelTarget">Cancel</button></div><div class="target-grid" id="targetKeys"></div></section><div id="panel"><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><nav id="tabs" aria-label="Keyboard modes"></nav><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div><div class="bar" id="editorNav" aria-label="Line editing"><button id="left" aria-label="Previous character" title="Previous character">←</button><button id="right" aria-label="Next character" title="Next character">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del" aria-label="Backspace" title="Backspace">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div></footer><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><dialog id="deriveDialog"><div class="dialog-head"><h2 id="deriveTitle"></h2><button id="deriveCancel" type="button">Cancel</button></div><div id="deriveBody"></div><button id="deriveOK" class="primary" type="button">Continue</button></dialog><script>
+</style><header><h1>Symbolic</h1><button id="theme" class="theme-toggle" aria-label="Switch color theme" title="Switch color theme">☀︎</button><button id="resetAll" title="Reset everything">Reset</button><button id="toggle">Hide keys</button></header><main id="paper"></main><div id="status" role="status"></div><footer><div class="bar" id="actions" aria-label="Mathematical operations"><button data-op="define">Define</button><button data-op="simplify">Simplify</button><button data-op="solve">Solve</button><button data-op="diff">Differentiate</button><button data-op="integrate">Integrate</button><button data-op="rewrite">Rewrite</button><button id="cancelCAS" hidden>Cancel calculation</button></div><section id="operationPanel" hidden aria-label="Operation options"><div class="operation-head"><strong id="targetTitle"></strong><button type="button" id="cancelTarget">Cancel</button></div><div class="target-grid" id="targetKeys"></div></section><div id="panel"><div class="variable-keys" id="variableKeys" aria-label="Reusable variables"></div><nav id="tabs" aria-label="Keyboard modes"></nav><div class="notation-tabs" id="notationTabs" hidden></div><div class="keys" id="keys"></div></div><div class="bar" id="editorNav" aria-label="Line editing"><button id="left" aria-label="Previous character" title="Previous character">←</button><button id="right" aria-label="Next character" title="Next character">→</button><button id="nextField" aria-label="Next placeholder" title="Next placeholder">⇥</button><button id="del" aria-label="Backspace" title="Backspace">⌫</button><button id="newline">↵ New line</button><button id="remove">Delete line</button></div></footer><dialog id="matrixConstant"><div class="dialog-head"><h2 id="matrixTitle">Matrix dimensions</h2><button id="closeMatrixConstant" type="button">Cancel</button></div><form id="matrixConstantForm"><div class="shape-fields"><label id="matrixRowsLabel">Rows / size<input id="matrixRows" value="n" required autocapitalize="off" autocomplete="off"></label><label id="matrixColsLabel">Columns<input id="matrixCols" value="n" required autocapitalize="off" autocomplete="off"></label></div><div class="dialog-error" role="status" id="matrixError"></div><button class="primary">Insert</button></form></dialog><dialog id="deriveDialog"><div class="dialog-head"><h2 id="deriveTitle"></h2><button id="deriveCancel" type="button">Cancel</button></div><div id="deriveBody"></div><button id="deriveOK" class="primary" type="button">Continue</button></dialog><script>
 window.addEventListener('DOMContentLoaded',async()=>{const $=id=>document.getElementById(id), status=s=>$('status').textContent=s; if(!window.customElements.get('math-field')){status('MathLive failed to load. Connect to the internet and reload.');return} await customElements.whenDefined('math-field');let saved={};try{saved=JSON.parse(localStorage.getItem('symbolic-v1')||'{}')}catch{}let vars=Array.isArray(saved.vars)?saved.vars:[],active=null,mode='Math';
 // Keep one recovery copy before migrating older untagged notebook data.
 try{if(Array.isArray(saved.vars)&&saved.vars.some(v=>!v.id)&&!localStorage.getItem('symbolic-v1-pre-atomic'))localStorage.setItem('symbolic-v1-pre-atomic',JSON.stringify(saved))}catch{}
@@ -127,12 +127,12 @@ function select(f,focus=true){active=f;fields().forEach(x=>x.parentElement.class
   Calculus:[['∫','\\int_{#?}^{#?}'],['Σ','\\sum_{#?}^{#?}'],['sin','\\sin(#?)'],['cos','\\cos(#?)'],['ln','\\ln(#?)'],['∞','\\infty'],
     ['d□','\\svdiffop #?'],['d/d','\\frac{\\svdiffop #?}{\\svdiffop #?}'],['d²/d²','\\frac{\\svdiffop ^2 #?}{\\svdiffop #?^2}'],['∂/∂','\\frac{\\svpartialop #?}{\\svpartialop #?}'],['e','\\mathrm{e}'],['f(□)','\\svapply #?\\left(#?\\right)'],
     ['∇','\\svgradop_{#?}\\left(#?\\right)','Gradient: variable, objective'],
-    ['∇²','\\svhessop_{#?}\\left(#?\\right)','Hessian: variable, objective'],
+    ['∇²','\\svhessop_{#?}\\left(#?\\right)','Hessian: variable, objective'],['∂','\\svsubgradop_{#?}\\left(#?\\right)'],
     [',',','],['<','<'],['>','>'],['≤','\\le'],['≥','\\ge'],['≠','\\ne']],
   Matrix:[['Aᵀ','^{\\svtranspose}'],['A⁻¹','^{-1}'],['Aᴴ','^{\\svadjoint}'],['det','\\det\\left(#?\\right)'],['tr','\\svtrace\\left(#?\\right)'],['⊗','\\svkron '],
     ['I','identity'],['0','zero'],['rank','\\svrank\\left(#?\\right)'],['diag','\\svdiag\\left(#?\\right)'],['diag↓','\\svdiagof\\left(#?\\right)']],
-  Optimize:[['min','\\min\\left(#?,#?\\right)'],['max','\\max\\left(#?,#?\\right)'],['arg min','\\svargminop_{#?}\\left(#?\\right)'],['arg max','\\svargmaxop_{#?}\\left(#?\\right)'],
-    ['‖·‖ₚ','\\left\\lVert#?\\right\\rVert_{#?}'],['|·|','\\left|#?\\right|'],['∂','\\svsubgradop_{#?}\\left(#?\\right)'],[',',','],['≤','\\le'],['≥','\\ge'],
+  Sets:[['min','\\min\\left(#?,#?\\right)'],['max','\\max\\left(#?,#?\\right)'],
+    ['‖·‖ₚ','\\left\\lVert#?\\right\\rVert_{#?}'],['|·|','\\left|#?\\right|'],[',',','],['≤','\\le'],['≥','\\ge'],
     ['∈','\\in '],['[a,b]','\\left[#?,#?\\right]'],['{…}','\\left\\{#?\\right\\}']]
 };
 let moreMode='Calculus';
@@ -158,7 +158,7 @@ function render(){
   if(mode==='Notation'){renderNotation(keys);return}
   if(mode==='More'){
     subtabs.replaceChildren();
-    for(const category of ['Calculus','Matrix','Optimize']){
+    for(const category of ['Calculus','Matrix','Sets']){
       smallKey(subtabs,category,()=>{moreMode=category;render()});
       subtabs.lastChild.className=moreMode===category?'on':'';
       subtabs.lastChild.setAttribute('aria-pressed',String(moreMode===category));
@@ -796,39 +796,14 @@ async function chooseSystem(){
   },'Solve');
   return targets?{equations,targets}:null;
 }
-// Optional argmin/argmax notation carries its own decision variables.
-function optimizationNotation(latex){
-  const ts=tokens(latex).filter(t=>!['\\left','\\right','\\mleft','\\mright','\\displaystyle'].includes(t.value));
-  if(!['\\svargminop','\\svargmaxop'].includes(ts[0]?.value))return {latex};
-  const source=latex;
-  let i=1;
-  function group(open,close){
-    if(ts[i]?.value!==open)throw Error('Complete both optimization fields.');
-    const start=ts[i++].end;let depth=1;
-    while(i<ts.length&&depth){const t=ts[i++];if(t.value===open)depth++;if(t.value===close)depth--}
-    if(depth)throw Error('Complete both optimization fields.');
-    return source.slice(start,ts[i-1].start).trim();
-  }
-  if(ts[i++]?.value!=='_')throw Error('Choose decision variables in the subscript.');
-  const names=splitNames(ts[i]?.value==='{'?group('{','}'):ts[i++]?.value||'');
-  const objective=group('(',')');
-  if(i!==ts.length||!objective)throw Error('Write the full objective inside the argmin/argmax parentheses.');
-  const targets=names.map(name=>{
-    const v=mapping().find(v=>!v.deleted&&macro(v)===name);
-    if(v)return v.alias;
-    if(/^[A-Za-z]$/.test(name))return name;
-    throw Error('Use defined variables or single letters in the optimization subscript.');
-  });
-  return {latex:objective,targets,direction:ts[0].value==='\\svargmaxop'?'max':'min'};
-}
-function numericalValues(meta,iteration){
-  return deriveDialog(iteration?'Evaluate recurrence':'Numerical values',body=>{
-      note(body,'Enter real numbers separated by spaces or commas, row by row. Initial guesses default to zero.');
+function numericalValues(meta){
+  return deriveDialog('Evaluate recurrence',body=>{
+      note(body,'Enter real numbers separated by spaces or commas, row by row. Initial state defaults to zero.');
       const inputs=[];
       for(const [items,initial] of [[meta.parameters,false],[meta.targets,true]]){
         for(const item of items){
           const label=document.createElement('label');
-          label.append(mathPreview(item.latex),document.createTextNode((initial?(iteration?' · initial state':' · initial guess'):' · value')+(item.shape?' ('+item.shape.join(' × ')+')':'')));
+          label.append(mathPreview(item.latex),document.createTextNode((initial?' · initial state':' · value')+(item.shape?' ('+item.shape.join(' × ')+')':'')));
           const input=document.createElement('input');input.type='text';input.autocomplete='off';input.spellcheck=false;
           input.placeholder=item.shape?'Enter '+item.shape.reduce((a,b)=>a*b,1)+' numbers':initial?'0':'Enter a number';
           label.append(input);body.append(label);
@@ -836,7 +811,7 @@ function numericalValues(meta,iteration){
         }
       }
       let steps,start;
-      if(iteration){
+      {
         const field=(label,value)=>{const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');i.type='number';i.step='1';i.value=value;l.append(i);body.append(l);return i};
         steps=field('Number of iterations (1–1000)','10');steps.min='1';steps.max='1000';
         start=field('Starting index','0');
@@ -850,57 +825,13 @@ function numericalValues(meta,iteration){
           if(values.length!==count||values.some(v=>!Number.isFinite(v))){error.textContent='Enter '+count+' finite number(s) for each field.';return undefined}
           result[item.name]=values;
         }
-        if(iteration){
+        {
           const n=Number(steps.value),k=Number(start.value);
           if(!steps.value.trim()||!start.value.trim()||!Number.isInteger(n)||n<1||n>1000||!Number.isInteger(k)||Math.abs(k)>1000000){error.textContent='Use 1–1000 iterations and a whole starting index.';return undefined}
           return {values:result,steps:n,start:k};
         }
-        return result;
       };
-    },iteration?'Evaluate':'Optimize');
-}
-async function chooseOptimization(source,latex,checkSource){
-  const parsed=optimizationNotation(latex);
-  const op=await chooseOperation('Optimize',[['opt_conditions','Optimality conditions'],['opt_curvature','Curvature'],['opt_smoothness','Smoothness'],['opt_numeric','Numerical']]);
-  if(!op)return null;
-  const usesConstraints=['opt_conditions','opt_numeric'].includes(op);
-  const direction=parsed.direction||(!usesConstraints?'min':await chooseOperation('Objective',[['min','Minimize'],['max','Maximize']]));
-  if(!direction)return null;
-  const constraints=notebookEntries().filter(x=>x.f!==source&&relationLine(x.latex)&&!assignment(cleanNotation(x.latex))&&!missingReference(x.latex));
-  const choices=availableSymbols([parsed.latex,...(usesConstraints?constraints.map(c=>c.latex):[])],false);
-  const objectiveChoices=availableSymbols([parsed.latex],false);
-  const setup=await deriveDialog('Optimization problem',body=>{
-    let c;
-    if(!parsed.targets){
-      note(body,'Choose the decision variables. Other symbols are parameters.');
-      c=checklist(body,choices,x=>objectiveChoices.length===1&&x.name===objectiveChoices[0].name);
-    }
-    let rules;
-    if(usesConstraints){
-      note(body,'Optional: choose equality or non-strict inequality constraint lines.');
-      rules=checklist(body,constraints);
-    }
-    return ()=>{
-      const targets=parsed.targets||c.read().map(x=>x.name);
-      const selected=rules?.read().map(x=>x.latex)||[];
-      if(!targets.length)return undefined;
-      return {targets,constraints:selected};
-    };
-  },'Continue');
-  if(!setup)return null;
-  checkSource();
-  const request={op,latex:parsed.latex,direction,...setup,variables:requestVariables(),assignments:calculusAssignments()};
-  if(op==='opt_numeric'){
-    $('cancelCAS').hidden=false;
-    const [json]=await calculate({...request,op:'opt_prepare'});
-    $('cancelCAS').hidden=true;
-    checkSource();
-    const meta=JSON.parse(json);
-    const values=await numericalValues(meta,false);
-    if(!values)return null;
-    request.values=values;
-  }
-  return request;
+    },'Evaluate');
 }
 function recurrenceParts(latex){
   const a=assignment(latex);if(!a)return null;
@@ -913,7 +844,7 @@ async function chooseRecurrence(latex,parts,checkSource){
   $('cancelCAS').hidden=false;
   const [json]=await calculate(request);
   $('cancelCAS').hidden=true;checkSource();
-  const values=await numericalValues(JSON.parse(json),true);
+  const values=await numericalValues(JSON.parse(json));
   if(!values)return null;
   checkSource();return {...request,...values,op:'iterate'};
 }
@@ -984,7 +915,7 @@ for(const b of actions)b.onclick=async()=>{
   try{
     const revision=definitionRevision,source=active,raw=source?.value||'',latex=atomize(raw),m=mapping();
     const checkSource=()=>{if(!fields().includes(source)||source.value!==raw||active!==source||revision!==definitionRevision)throw Error('Notebook changed. Choose the operation again.')};
-    const primary=b.dataset.op;let op=primary,target=null,dependent=null,optimization=null,targets=null;
+    const primary=b.dataset.op;let op=primary,target=null,dependent=null,recurrenceRequest=null,targets=null;
     const recurrence=recurrenceParts(latex);
     if(!raw&&!['solve','rewrite'].includes(primary))throw Error('Enter an expression first.');
     if(primary==='define'&&recurrence){
@@ -992,7 +923,7 @@ for(const b of actions)b.onclick=async()=>{
       await calculate({op:'iteration_validate',latex,...recurrence,variables:requestVariables(),assignments:calculusAssignments()});
       checkSource();attachDefinition(source,[]);save();status('Recurrence registered. Select Simplify to evaluate iterations.');return;
     }else if(primary==='simplify'&&recurrence){
-      optimization=await chooseRecurrence(latex,recurrence,checkSource);if(!optimization)return;op=optimization.op;
+      recurrenceRequest=await chooseRecurrence(latex,recurrence,checkSource);if(!recurrenceRequest)return;op=recurrenceRequest.op;
     }else if(primary==='simplify'){
       op=await chooseOperation('Simplify to',[['simplify','Automatic'],['expand','Expanded'],['factor','Factored'],['collect','Collected'],['evaluate','Evaluated only']]);
       if(!op)return;
@@ -1000,9 +931,10 @@ for(const b of actions)b.onclick=async()=>{
       op=await chooseOperation('Define relationship',[['define','Register'],['rule','Rule options']]);
       if(!op)return;
     }else if(primary==='diff'){
-      target=await chooseVariable(m,[latex],'diff',null,[['@all','All · differential'],['@gradient','Gradient'],['@hessian','Hessian']]);
+      target=await chooseVariable(m,[latex],'diff',null,[['@all','All · differential'],['@gradient','Gradient'],['@hessian','Hessian'],['@subgradient','Subgradient']]);
       if(!target)return;
       if(target==='@all'){op='total_diff';target=null}
+      else if(target==='@subgradient'){op='subgradient';target=await chooseVariable(m,[latex],'diff');if(!target)return;}
       else if(target==='@gradient'||target==='@hessian'){
         op=target.slice(1);target=null;targets=await chooseCalculusTargets(latex,op);if(!targets)return;
       }
@@ -1018,9 +950,6 @@ for(const b of actions)b.onclick=async()=>{
         else if(ode){op='ode';dependent=pick}
         else{op='solve';target=pick}
       }
-    }else if(primary==='optimize'){
-      optimization=await chooseOptimization(source,latex,checkSource);if(!optimization)return;
-      op=optimization.op;
     }else if(primary==='rewrite'){
       const choice=await chooseOperation('Rewrite',[['transform','Apply rules'],['manage','Manage rules']]);
       if(!choice)return;
@@ -1029,8 +958,8 @@ for(const b of actions)b.onclick=async()=>{
     }
     checkSource();
     if(!raw&&op!=='system')throw Error('Enter an expression first.');
-    const request=optimization||{op,latex,variables:requestVariables()};
-    if(['diff','total_diff','gradient','hessian','simplify','evaluate','solve'].includes(op))request.assignments=calculusAssignments();
+    const request=recurrenceRequest||{op,latex,variables:requestVariables()};
+    if(['diff','total_diff','gradient','hessian','subgradient','simplify','evaluate','solve'].includes(op))request.assignments=calculusAssignments();
     if(targets)request.targets=targets;
     if(!['define','system'].includes(op)&&missingReference(latex))throw Error('A variable is no longer defined. Register it on a notebook line with Define.');
     if(op==='define'){await defineInline(source,raw);return}
@@ -1048,7 +977,7 @@ for(const b of actions)b.onclick=async()=>{
       if(!chosen)return;request.collect=chosen.latex;
     }else if(op==='system'){
       const chosen=await chooseSystem();if(!chosen)return;Object.assign(request,chosen);request.latex=chosen.equations[0];
-    }else if(['solve','diff','integrate'].includes(op)){
+    }else if(['solve','diff','integrate','subgradient'].includes(op)){
       request.target=target||await chooseVariable(m,[latex],op);if(!request.target)return;
     }else if(op==='ode'){
       request.dependent=dependent||await chooseVariable(m,[latex],'dependent');if(!request.dependent)return;
@@ -1060,16 +989,14 @@ for(const b of actions)b.onclick=async()=>{
     const {lines:results,notes=[]}=await calculate(request,true);
     if(!fields().includes(source)||source.value!==raw||revision!==definitionRevision){status('Notebook changed; calculation result discarded.');return}
     let after=source;
-    const showStart=op.startsWith('opt_')||tokens(latex).some(t=>t.value==='\\in'||t.value==='∈');
+    const showStart=op==='subgradient'||tokens(latex).some(t=>t.value==='\\svsubgradop')||tokens(latex).some(t=>t.value==='\\in'||t.value==='∈');
     for(const result of results){
       after=line(result,after,!showStart);
       if(showStart)after.position=0;
     }
     if(showStart&&after!==source){select(after);after.position=0;after.scrollIntoView({block:'nearest'});}
     if(op==='iterate')status('Iteration result inserted · no automatic convergence guarantee.');
-    else if(op==='opt_numeric')status('Numerical candidate inserted · local solver; global optimality not guaranteed.');
-    else if(op==='opt_conditions')status(notes.join(' ')||'Stationarity condition inserted · not a proof of optimality.');
-    else if(['opt_curvature','opt_smoothness'].includes(op))status(notes.join(' ')||'Analytical properties inserted.');
+    else if(notes.length)status(notes.join(' '));
     else if(op==='total_diff')status('First-order total differential inserted · ordinary calculus, not Itô.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
     else if(op==='diff'&&m.some(v=>v.alias===request.target&&v.kind!=='scalar')&&results.some(r=>r.includes('\\svdiffop')))status('Directional differential inserted · action on the selected variable’s differential.'+(results.some(r=>r.includes('^{-1}'))?' Assumes required inverses exist.':''));
     else status(op==='solve'&&m.some(v=>v.alias===request.target&&v.kind&&v.kind!=='scalar')&&results.some(r=>r.includes('^{-1}'))?'Result inserted below · assumes required matrix inverses exist.':'Result inserted below · SymPy');

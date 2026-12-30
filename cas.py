@@ -869,42 +869,6 @@ def differentiate(expr,target,pr,ctx):
     # Represent their action on d(target) instead of emitting opaque tensors.
     return first_variation(expr,target)
 
-def optimization_problem(payload,ctx):
-    if top_split(payload["latex"],{r"\in","∈"}):
-        raise InputError("Select the original objective for Optimize, not its membership or optimality condition.")
-    targets=[ctx.symbol(name) for name in payload.get("targets",[])]
-    if not targets or len(set(targets))!=len(targets) or any(not isinstance(x,(sp.Symbol,MatrixSymbol)) for x in targets):
-        raise InputError("Choose one or more optimization variables.")
-    for x in targets:
-        meta=ctx.metadata.get(x,{})
-        if meta.get("domain") in ("N","Z","C") or isinstance(x,sp.Symbol) and (x.is_integer is True or x.is_real is False or meta.get("assumptions",{}).get("complex") and x.is_real is not True) or ctx.is_function(x):
-            raise InputError("Optimize currently requires continuous real variables, not integer, complex or function variables.")
-    def scalar(value):
-        if is_inner_product(value,ctx):return Trace(value)
-        if isinstance(value,MatrixExpr):raise InputError("The objective and constraints must be scalar expressions.")
-        return value
-    def expand(v):return scalar(expand_assignments(v,payload.get("assignments",[]),ctx,hold=targets))
-    sides,rel=parse_relation(payload["latex"],ctx)
-    if rel:raise InputError("Select an objective expression, not an equation.")
-    f=expand(sides[0])
-    if not any(f.has(x) for x in targets):raise InputError("The objective does not depend on the selected variables.")
-    constraints=[]
-    for x in targets:
-        flags=ctx.metadata.get(x,{}).get("assumptions",{}) or {}
-        if any(flags.get(k) for k in ("positive","negative","nonzero")):
-            raise InputError("Strict sign or nonzero restrictions are not supported as optimization domains. Use a real variable and explicit non-strict constraints.")
-        if flags.get("nonnegative") or flags.get("nonpositive"):
-            if not isinstance(x,sp.Symbol):raise InputError("Use explicit scalar constraints for optimization.")
-            constraints.append((-x if flags.get("nonnegative") else x,False))
-    for raw in payload.get("constraints",[]):
-        sides,rel=parse_relation(raw,ctx)
-        if rel not in ("=",r"\le",r"\leq",r"\ge",r"\geq"):
-            raise InputError("Constraints must be equalities or non-strict inequalities (≤ or ≥).")
-        lhs,rhs=map(expand,sides)
-        g=(rhs-lhs) if rel in (r"\ge",r"\geq") else (lhs-rhs)
-        constraints.append((g,rel=="="))
-    return f,targets,constraints
-
 def optimization_gradient(f,x,pr,ctx):
     grad=ctx.refine(differentiate(f,x,pr,ctx))
     if grad.has(FormalDifferential,MatrixDifferential,sp.Derivative,sp.Subs) or isinstance(x,MatrixExpr) and (not isinstance(grad,MatrixExpr) or grad.shape!=x.shape):
@@ -918,336 +882,24 @@ def optimization_split(f,targets):
         (rough if any(a.has(x) for x in targets for a in term.atoms(*nonsmooth)) else smooth).append(term)
     return sp.Add(*smooth),sp.Add(*rough)
 
-def target_label(targets,pr):
-    return pr.doprint(targets[0]) if len(targets)==1 else r"\left("+", ".join(map(pr.doprint,targets))+r"\right)"
-
-def condition_lines(f,targets,constraints,maximize,ctx,pr):
-    objective=-f if maximize else f
-    g,h=optimization_split(objective,targets)
-    label=target_label(targets,pr)
-    def gradient_lines(v):
-        grad=[optimization_gradient(v,x,pr,ctx) for x in targets]
-        return grad[0] if len(grad)==1 else sp.ImmutableMatrix(grad)
-    def stationarity(v,rough,cone=False):
-        grad=gradient_lines(v)
-        z=pr.doprint(zero_like(targets[0])) if len(targets)==1 else r"\mathbf{0}"
-        parts=[] if is_zero(grad) else [pr.doprint(grad)]
-        if rough!=0:
-            # Positive scaling is legitimate; keep other expressions inside the formal subdifferential.
-            weight,body=rough.as_independent(*targets,as_Add=False)
-            if weight.is_nonnegative is not True:weight,body=sp.S.One,rough
-            parts.append(("" if weight==1 else pr.doprint(weight)+r"\cdot ")+r"\svsubgradop_{"+label+r"}\left("+pr.doprint(body)+r"\right)")
-        if cone:parts.append(r"N_{\mathcal{C}}\left("+label+r"\right)")
-        return z+(r"\in " if rough!=0 or cone else "=")+("+".join(parts) if parts else z)
-    if not constraints:
-        if h==0:return [pr.doprint(zero_like(x))+"="+pr.doprint(optimization_gradient(g,x,pr,ctx)) for x in targets]
-        ctx.analysis_notes.append("Formal subgradient condition; check convexity and sum rule.")
-        return [stationarity(g,h)]
-    condition_text=[pr.doprint(v)+("=" if eq else r"\le ")+"0" for v,eq in constraints]
-    lines=[r"\mathcal{C}=\left\{"+label+r"\;\middle|\;"+", ".join(condition_text)+r"\right\}",stationarity(g,h,True)]
-    ctx.analysis_notes.append("Normal cone: convex feasible set and sum rule required.")
-    if any(optimization_split(v,targets)[1]!=0 for v,_ in constraints):
-        ctx.analysis_notes.append("Explicit smooth-constraint KKT conditions unavailable.")
-        return lines
-    used={str(x) for v in [objective,*[v for v,_ in constraints]] for x in v.free_symbols}
-    lag=g;rows=[]
-    for i,(v,equality) in enumerate(constraints,1):
-        while "mu_"+str(i) in used:i+=1
-        name="mu_"+str(i);used.add(name);mu=sp.Symbol(name,real=True)
-        lag+=mu*v;rows.append((mu,v,equality))
-    ctx.analysis_notes.append("KKT: constraint qualification required.")
-    lines.append(stationarity(lag,h))
-    for mu,v,equality in rows:
-        lines.append(pr.doprint(v)+("=" if equality else r"\le ")+"0")
-        if not equality:lines.extend([pr.doprint(mu)+r"\ge 0",pr.doprint(mu*v)+"=0"])
-    return lines
-
-def real_targets(value,targets):
-    return value.xreplace({x:sp.Dummy(real=True) for x in targets if isinstance(x,sp.Symbol)})
-
-def real_sign(value,targets,prop):
-    try:return getattr(sp.simplify(real_targets(value,targets)),prop) is True
-    except (ValueError,TypeError,NotImplementedError):return False
-
-def globally_smooth(f,targets):
-    # Polynomial/matrix-polynomial expressions and globally smooth elementary
-    # compositions. Reject potential decision-dependent singularities.
-    def dependent(v):return any(v.has(x) for x in targets)
-    for v in sp.preorder_traversal(f):
-        if not dependent(v):continue
-        if isinstance(v,(sp.Pow,sp.MatPow)):
-            base,power=v.args
-            if dependent(power) or dependent(base) and not (power.is_Integer and power.is_nonnegative):return False
-        elif isinstance(v,sp.Function) and not isinstance(v,(sp.sin,sp.cos,sp.exp,sp.sinh,sp.cosh,sp.tanh,sp.atan,Trace)):
-            return False
-    return True
-
-def convex_rough(h,targets):
-    if h==0:return True
-    for term in sp.Add.make_args(h):
-        c,body=term.as_independent(*targets,as_Add=False)
-        if c.is_nonnegative is not True:return False
-        if isinstance(body,(sp.Abs,NotebookNorm)):
-            arg=body.args[0]
-            if arg in targets:continue
-            if all(isinstance(x,sp.Symbol) for x in targets) and not isinstance(arg,MatrixExpr):
-                try:
-                    if sp.Poly(arg,*targets).total_degree()<=1:continue
-                except sp.PolynomialError:pass
-        return False
-    return True
-
-def psd_certificate(H,targets,strict=False):
-    if not isinstance(H,(MatrixExpr,sp.MatrixBase)):
-        return real_sign(H,targets,"is_positive" if strict else "is_nonnegative")
-    if isinstance(H,sp.MatrixBase):
-        try:return (H.is_positive_definite if strict else H.is_positive_semidefinite) is True
-        except (ValueError,TypeError,NotImplementedError):return False
-    if isinstance(H,Identity):return True
-    if isinstance(H,ZeroMatrix):return not strict
-    if isinstance(H,MatAdd):
-        return all(psd_certificate(a,targets) for a in H.args) and (not strict or any(psd_certificate(a,targets,True) for a in H.args))
-    if isinstance(H,MatMul):
-        c,factors=H.as_coeff_matrices()
-        if not real_sign(c,targets,"is_positive" if strict else "is_nonnegative"):return False
-        if len(factors)==1:return psd_certificate(factors[0],targets,strict)
-        if not strict and len(factors)==2 and (factors[0]==factors[1].T or factors[1]==factors[0].T):return True
-    return False
-
-def eigen_label(H,which,pr):
-    return r"\lambda_{\mathrm{"+which+r"}}\left("+pr.doprint(H)+r"\right)"
-
-def scalar_hessian_range(H,x):
-    # Only use a certified exact range on the full real line; never sample.
-    r=sp.Dummy(real=True)
-    v=sp.simplify(H.xreplace({x:r}))
-    if v.free_symbols-{r}:return None
-    try:
-        from sympy.calculus.util import function_range
-        result=function_range(v,r,sp.S.Reals)
-        if isinstance(result,(sp.Interval,sp.FiniteSet)) and result.is_empty is False:
-            return result.inf,result.sup
-    except (ValueError,TypeError,NotImplementedError,AttributeError):pass
-    return None
-
-def analytical_properties(f,targets,mode,ctx,pr):
-    g,h=optimization_split(f,targets)
-    label=target_label(targets,pr)
-    H=calculus_order(g,targets,2,ctx,pr)
-    H=ctx.refine(H)
-    lines=[]
-    if h!=0:
-        ctx.analysis_notes.append("g: smooth part; h: nonsmooth part.")
-        lines.extend([r"g="+pr.doprint(g),r"h="+pr.doprint(h)])
-    lines.append(r"\svhessop_{"+label+r"}\left("+pr.doprint(g)+r"\right)="+pr.doprint(H))
-    scalar=not isinstance(H,(MatrixExpr,sp.MatrixBase))
-    constant=not any(H.has(x) for x in targets)
-    global_domain=globally_smooth(g,targets)
-    # A declared half-line is a different domain; global estimates remain
-    # valid when proved on the real line but do not claim exact constants there.
-    restricted=any((ctx.metadata.get(x,{}).get("assumptions",{}) or {}).get(flag) for x in targets for flag in ("nonnegative","nonpositive"))
-    bounds=None
-    if is_zero(H):bounds=(sp.S.Zero,sp.S.Zero)
-    elif isinstance(H,Identity):bounds=(sp.S.One,sp.S.One)
-    elif scalar and constant:bounds=(H,H)
-    elif scalar and len(targets)==1 and isinstance(targets[0],sp.Symbol) and global_domain and not restricted:
-        bounds=scalar_hessian_range(H,targets[0])
-    elif isinstance(H,sp.MatrixBase) and constant and H.rows<=4 and not H.free_symbols:
-        try:
-            vals=list(H.eigenvals())
-            if vals and all(v.is_real is True for v in vals):bounds=(sp.Min(*vals),sp.Max(*vals))
-        except (ValueError,TypeError,NotImplementedError):pass
-    if mode=="opt_curvature":
-        if not global_domain:
-            ctx.analysis_notes.append("Global curvature not established: check the objective domain.")
-            return lines
-        psd=psd_certificate(H,targets) or bounds is not None and real_sign(bounds[0],targets,"is_nonnegative")
-        pd=(constant and psd_certificate(H,targets,True)) or bounds is not None and real_sign(bounds[0],targets,"is_positive")
-        rough_convex=convex_rough(h,targets)
-        if psd:
-            lines.append(pr.doprint(H)+(r"\ge 0" if scalar else r"\succeq 0"))
-            ctx.analysis_notes.append("Objective convex." if rough_convex else "Smooth part convex; nonsmooth part not certified.")
-        elif bounds is not None and real_sign(bounds[0],targets,"is_negative") and h==0 and not restricted:
-            ctx.analysis_notes.append("Objective not convex on the full real domain.")
-        else:ctx.analysis_notes.append("Convexity not established.")
-        if bounds is not None:
-            lo=bounds[0]
-            if lo!=sp.S.NegativeInfinity:
-                lines.append((pr.doprint(H)+r"\ge "+pr.doprint(lo)) if scalar and lo!=H else r"\underline{\lambda}="+pr.doprint(lo))
-            if pd and rough_convex:lines.append(r"\mu="+pr.doprint(lo));ctx.analysis_notes.append("Strong convexity certified (lower bound).")
-            elif lo==0 and h==0 and not restricted:ctx.analysis_notes.append("No positive global strong-convexity constant.")
-            else:ctx.analysis_notes.append("Strong convexity not established.")
-        elif constant and not scalar:
-            lines.append(r"\underline{\lambda}="+eigen_label(H,"min",pr))
-            if pd and rough_convex:ctx.analysis_notes.append("Strong convexity certified; modulus is at least this eigenvalue.")
-            elif rough_convex:ctx.analysis_notes.append("Strong convexity follows if this eigenvalue is positive.")
-            else:ctx.analysis_notes.append("Strong convexity of the objective not established.")
-        else:ctx.analysis_notes.append("Strong convexity not established.")
-        return lines
-    if mode!="opt_smoothness":raise InputError("Unknown analytical property.")
-    if h!=0:ctx.analysis_notes.append("Lipschitz constant below is for the smooth part only.")
-    if not global_domain:
-        ctx.analysis_notes.append("No global smoothness bound established: check the domain.")
-        return lines
-    if bounds is not None:
-        lower,upper=bounds
-        if lower==-sp.oo or upper==sp.oo:
-            ctx.analysis_notes.append("No finite global gradient Lipschitz constant.")
-            return lines
-        L=sp.Max(sp.Abs(lower),sp.Abs(upper))
-        lines.append("L="+pr.doprint(L))
-        ctx.analysis_notes.append("Global gradient Lipschitz constant." if not restricted else "Valid gradient Lipschitz bound on the declared domain.")
-        return lines
-    if constant and not scalar:
-        # For a real symmetric constant Hessian, the operator norm is the
-        # maximum absolute extreme eigenvalue; PSD simplifies to lambda_max.
-        largest=eigen_label(H,"max",pr)
-        val=largest if psd_certificate(H,targets) else r"\max\left(\left|"+eigen_label(H,"min",pr)+r"\right|,\left|"+largest+r"\right|\right)"
-        ctx.analysis_notes.append("Exact spectral expression; evaluate or bound the eigenvalue.")
-        return lines+["L="+val]
-    ctx.analysis_notes.append("No certified finite global gradient Lipschitz bound found.")
-    return lines
-
-def optimization_lines(payload,ctx,pr):
-    f,targets,constraints=optimization_problem(payload,ctx)
-    mode=payload["op"]; maximize=payload.get("direction")=="max"
-    if mode=="opt_conditions":return condition_lines(f,targets,constraints,maximize,ctx,pr)
-    if mode in ("opt_curvature","opt_smoothness"):return analytical_properties(f,targets,mode,ctx,pr)
-    if mode=="opt_prepare":
-        symbols=set().union(f.free_symbols,*(g.free_symbols for g,_ in constraints))
-        def info(x):
-            shape=list(map(int,x.shape)) if isinstance(x,MatrixSymbol) and all(d.is_Integer for d in x.shape) else None
-            if isinstance(x,MatrixSymbol) and (shape is None or math.prod(shape)>100):
-                raise InputError("Numerical optimization needs concrete matrix dimensions, at most 100 entries per symbol.")
-            return {"name":x.name,"latex":pr.doprint(x),"shape":shape}
-        params=sorted(symbols-set(targets),key=str)
-        return [json.dumps({"targets":[info(x) for x in targets],"parameters":[info(x) for x in params]})]
-    if mode=="opt_numeric":return numerical_optimize(f,targets,constraints,payload,ctx,pr)
-    if mode=="opt_stationary" and constraints:raise InputError("Use KKT for constrained problems.")
-    nonsmooth=(sp.Abs,NotebookNorm,sp.Min,sp.Max,sp.sign,sp.Piecewise)
-    def nonsmooth_in(v,x):return any(a.has(x) for a in v.atoms(*nonsmooth))
-    def zero(x):return pr.doprint(zero_like(x))
-    if mode=="opt_subgradient":
-        if maximize:raise InputError("Subgradient stationarity is for minimization. Negate a concave objective first.")
-        if constraints:raise InputError("Use KKT for smooth constrained objectives; nonsmooth constrained calculus is not implemented.")
-        lines=[]
-        for x in targets:
-            smooth=[];rough=[]
-            for term in sp.Add.make_args(f):
-                (rough if nonsmooth_in(term,x) else smooth).append(term)
-            grad=optimization_gradient(sp.Add(*smooth),x,pr,ctx)
-            parts=[] if is_zero(grad) else [pr.doprint(grad)]
-            for term in rough:
-                coefficient,rest=term.as_independent(x,as_Add=False)
-                # Positive scaling of a subdifferential is valid; otherwise
-                # leave the entire nonsmooth term inside the formal operator.
-                if coefficient.is_nonnegative is not True:coefficient,rest=sp.S.One,term
-                sub=r"\svsubgradop_{"+pr.doprint(x)+r"}\left("+pr.doprint(rest)+r"\right)"
-                parts.append(("" if coefficient==1 else pr.doprint(coefficient)+r"\cdot ")+sub)
-            # Multiple nonsmooth terms can require a sum-rule qualification.
-            # Keep their sum as a single formal subdifferential, without assuming convexity.
-            if len(rough)>1:
-                parts=([] if is_zero(grad) else [pr.doprint(grad)])+[r"\svsubgradop_{"+pr.doprint(x)+r"}\left("+pr.doprint(sp.Add(*rough))+r"\right)"]
-            lines.append(zero(x)+(r"\in " if rough else "=")+("+".join(parts) if parts else zero(x)))
-        return lines
-    if mode not in ("opt_stationary","opt_kkt"):raise InputError("Unknown optimization mode.")
-    if any(nonsmooth_in(v,x) for v in [f,*[g for g,_ in constraints]] for x in targets):
-        raise InputError("Nonsmooth objective or constraint. Use Subgradient (unconstrained) or Numerical.")
-    lag=-f if maximize else f
-    multiplier_rows=[]
-    if mode=="opt_kkt":
-        if not constraints:raise InputError("Select at least one constraint line for KKT.")
-        used=set(f.free_symbols).union(*(g.free_symbols for g,_ in constraints))
-        names={str(x) for x in used}|{str(x) for x in ctx.by_name}
-        for i,(g,equality) in enumerate(constraints,1):
-            while "mu_"+str(i) in names:i+=1
-            name="mu_"+str(i);names.add(name);mu=sp.Symbol(name,real=True)
-            lag+=mu*g
-            multiplier_rows.append((mu,g,equality))
-    lines=[zero(x)+"="+pr.doprint(optimization_gradient(lag,x,pr,ctx)) for x in targets]
-    for mu,g,equality in multiplier_rows:
-        lines.append(pr.doprint(g)+("=" if equality else r"\le ")+"0")
-        if not equality:lines.extend([pr.doprint(mu)+r"\ge 0",pr.doprint(mu*g)+"=0"])
-    return lines
-
-def numerical_optimize(f,targets,constraints,payload,ctx,pr):
-    import numpy as np
-    from scipy.optimize import minimize
-    symbols=set().union(f.free_symbols,*(g.free_symbols for g,_ in constraints))
-    parameters=sorted(symbols-set(targets),key=str)
-    values=payload.get("values",{})
-    substitutions={};unknowns=[];initial=[];ranges=[]
-    def numbers(x,count,default=None):
-        entries=values.get(x.name,default)
-        if not isinstance(entries,list) or len(entries)!=count:raise InputError("Supply "+str(count)+" numeric value(s) for "+x.name+".")
-        try:result=[float(v) for v in entries]
-        except (ValueError,TypeError):raise InputError("Use finite numerical entries.")
-        if not all(math.isfinite(v) for v in result):raise InputError("Use finite numerical entries.")
-        return result
-    for x in [*targets,*parameters]:
-        shape=None
-        if isinstance(x,MatrixSymbol):
-            if not all(d.is_Integer for d in x.shape):raise InputError("Declare numerical matrix sizes first.")
-            shape=tuple(map(int,x.shape))
-        count=math.prod(shape) if shape else 1
-        if count>100:raise InputError("Use at most 100 entries per numerical symbol.")
-        if x in targets:
-            start=len(unknowns);arr=[sp.Dummy(real=True) for _ in range(count)];unknowns+=arr
-            initial+=numbers(x,count,[0]*count);ranges.append((x,start,start+count,shape))
-        else:
-            supplied=numbers(x,count)
-            flags=ctx.metadata.get(x,{}).get("assumptions",{}) or {}
-            for v in supplied:
-                if ((flags.get("positive") and v<=0) or (flags.get("negative") and v>=0)
-                    or (flags.get("nonnegative") and v<0) or (flags.get("nonpositive") and v>0)
-                    or (flags.get("nonzero") and v==0) or (flags.get("integer") and not v.is_integer())):
-                    raise InputError("Numerical parameter values must respect declared assumptions.")
-            arr=list(map(sp.Float,supplied))
-        substitutions[x]=sp.ImmutableMatrix(*shape,arr) if shape else arr[0]
-    if len(unknowns)>100:raise InputError("Use at most 100 numerical unknowns.")
-    def explicit(v):
-        v=v.xreplace(substitutions).doit()
-        if isinstance(v,sp.MatrixBase) and v.shape==(1,1):v=v[0,0]
-        if v.free_symbols-set(unknowns):raise InputError("Provide values for every parameter.")
-        return v
-    f=explicit(f)
-    if payload.get("direction")=="max":f=-f
-    conditions=[(explicit(g),eq) for g,eq in constraints]
-    # Epigraph reformulation for positive weighted absolute-value terms,
-    # including vector L1 penalties. SLSQP then solves a smooth constrained problem.
-    f=sp.expand(f)
-    for term in sp.Add.make_args(f):
-        coefficient,rest=term.as_coeff_Mul()
-        if coefficient.is_positive and isinstance(rest,sp.Abs):
-            a=rest.args[0];aux=sp.Dummy(real=True)
-            fn=sp.lambdify(unknowns,a,"numpy")
-            initial.append(abs(float(fn(*initial)))+0.001)
-            unknowns.append(aux);f=f-term+coefficient*aux
-            conditions.extend([(a-aux,False),(-a-aux,False)])
-    def fun(v):
-        fn=sp.lambdify(unknowns,v,"numpy")
-        def evaluate(z):
-            with np.errstate(all="ignore"):result=float(fn(*z))
-            return result
-        return evaluate
-    objective=fun(f)
-    scipy_constraints=[{"type":"eq" if eq else "ineq","fun":fun(g) if eq else (lambda z,fn=fun(g):-fn(z))} for g,eq in conditions]
-    result=minimize(objective,np.array(initial,dtype=float),method="SLSQP" if conditions else "Powell",constraints=scipy_constraints,options={"maxiter":1000,"ftol":1e-10} if conditions else {"maxiter":1000,"ftol":1e-10,"xtol":1e-9})
-    if not result.success or not np.all(np.isfinite(result.x)) or not math.isfinite(result.fun):
-        raise InputError("Numerical optimization did not converge: "+str(result.message))
-    if any(abs(fun(g)(result.x))>1e-6 if eq else fun(g)(result.x)>1e-6 for g,eq in conditions):raise InputError("Numerical result did not satisfy the constraints.")
-    def decimal(v):return format(float(v),".9g") if abs(v)>=1e-10 else "0"
-    def fmt(v):
-        s=decimal(v)
-        if "e" in s:
-            a,b=s.split("e");return a+r"\cdot 10^{"+str(int(b))+"}"
-        return s
-    lines=[]
-    for x,start,end,shape in ranges:
-        vals=[fmt(v) for v in result.x[start:end]]
-        rhs=(r"\begin{bmatrix}"+r"\\".join("&".join(vals[j:j+shape[1]]) for j in range(0,len(vals),shape[1]))+r"\end{bmatrix}") if shape else vals[0]
-        lines.append(pr.doprint(x)+r"\approx "+rhs)
-    return lines
+def subgradient_expression(f,x,ctx,pr):
+    """Return the smooth derivative plus a formal nonsmooth subdifferential."""
+    f=scalar_objective(f,ctx)
+    if not isinstance(x,(sp.Symbol,MatrixSymbol)) or ctx.is_function(x):
+        raise InputError("Choose a scalar, vector or matrix variable.")
+    if isinstance(x,sp.Symbol) and (x.is_real is False or x.is_integer is True):
+        raise InputError("Subgradients require continuous real variables.")
+    g,h=optimization_split(f,[x])
+    grad=optimization_gradient(g,x,pr,ctx)
+    if h==0:return pr.doprint(grad)
+    weight,body=h.as_independent(x,as_Add=False)
+    if weight.is_nonnegative is not True:weight,body=sp.S.One,h
+    sub=MatrixSubgradient(x,body) if isinstance(x,MatrixExpr) else ScalarSubgradient(x,body)
+    coeff=pr.doprint(weight)
+    if isinstance(weight,sp.Add):coeff=r"\left("+coeff+r"\right)"
+    term=pr.doprint(sub) if weight==1 else coeff+r"\cdot "+pr.doprint(sub)
+    ctx.analysis_notes.append("Formal subgradient; sum rule requires appropriate convexity and regularity.")
+    return ("" if is_zero(grad) else pr.doprint(grad)+"+")+term
 
 def scalar_objective(f,ctx):
     if is_inner_product(f,ctx):return Trace(f)
@@ -1259,7 +911,7 @@ def calculus_order(f,targets,order,ctx,pr):
     if not targets or len(set(targets))!=len(targets) or any(not isinstance(x,(sp.Symbol,MatrixSymbol)) for x in targets):
         raise InputError("Choose distinct differentiation variables.")
     if any(a.has(x) for x in targets for a in f.atoms(sp.Abs,NotebookNorm,sp.Min,sp.Max,sp.sign,sp.Piecewise,MatrixSoftThreshold)):
-        raise InputError("A classical gradient or Hessian is not available at nonsmooth points. Use Optimize > Subgradient.")
+        raise InputError("A classical gradient or Hessian is not available at nonsmooth points. Use Differentiate > Subgradient.")
     if len(targets)==1:
         x=targets[0];g=optimization_gradient(f,x,pr,ctx)
         if order==1:return g
@@ -1363,6 +1015,7 @@ def inclusion_lines(payload,ctx,pr,parts):
     lhs=Parser(left,ctx).parse()
     # Closed intervals and explicit finite sets (scalar elements only).
     clean=re.sub(r"\\(?:left|right)\b","",right).strip()
+    if r"\begin{cases}" in clean:raise InputError("These are componentwise conditions; select the original inclusion for further algebra.")
     if clean.startswith("[") and clean.endswith("]") or clean.startswith(r"\{") and clean.endswith(r"\}"):
         interval=clean.startswith("[");items=split_list(clean[1:-1] if interval else clean[2:-2])
         vals=[Parser(v,ctx).parse() for v in items]
@@ -1387,12 +1040,12 @@ def inclusion_lines(payload,ctx,pr,parts):
     ctx.allow_subgradient=True
     rhs=Parser(right,ctx).parse()
     atoms=rhs.atoms(ScalarSubgradient,MatrixSubgradient)
-    if len(atoms)!=1:raise InputError("Supported inclusion: an affine expression plus one scaled L1 subgradient.")
+    if len(atoms)!=1:raise InputError("Use one formal subgradient term.")
     sub=next(iter(atoms));x,f=sub.args
     if isinstance(x,MatrixExpr):
         terms=MatAdd.make_args(rhs) if isinstance(rhs,MatAdd) else (rhs,)
         weighted=[term for term in terms if term.has(sub)]
-        if len(weighted)!=1:raise InputError("Use one scaled L1 subgradient term.")
+        if len(weighted)!=1:raise InputError("Use one scalar-scaled subgradient term.")
         term=weighted[0]
         if term==sub:c=sp.S.One
         elif isinstance(term,MatMul):
@@ -1421,14 +1074,30 @@ def inclusion_lines(payload,ctx,pr,parts):
     if c.is_nonnegative is not True:raise InputError("An explicit L1 solution requires a known nonnegative penalty weight.")
     if c.has(x):raise InputError("The subgradient weight must be independent of the decision variable.")
     weight=l1_term(f,x)
-    if weight is None:raise InputError("An explicit solution requires a direct L1 penalty with known nonnegative weight. For LASSO, declare the penalty parameter nonnegative and use the original objective for further analysis.")
+    if weight is None:
+        raise InputError("Componentwise expansion requires an absolute value or L1 norm of the selected variable with known nonnegative weight.")
     if ctx.symbol(payload.get("target"))!=x:raise InputError("Choose the variable in the subgradient subscript.")
     unrestricted_real(x,ctx)
+    # Keep the exact explicit scalar-curvature solution when one exists.
     try:a,b=affine_parts(smooth-lhs,x)
-    except InputError:raise InputError("No supported closed form: general LASSO needs an iterative method. Analyze the original objective with Optimize, or use Numerical.")
-    if a.is_positive is not True:raise InputError("A closed form needs positive scalar curvature. Analyze the original objective with Optimize, or use Numerical.")
-    result=soft_threshold(-b/a,c*weight/a)
-    return [pr.doprint(x)+"="+pr.doprint(result)]
+    except InputError:a=None
+    if a is not None and a.is_positive is True:
+        result=soft_threshold(-b/a,c*weight/a)
+        return [pr.doprint(x)+"="+pr.doprint(result)]
+    # For general L1 inclusions, derive equivalent componentwise conditions.
+    # This avoids dividing by the weight (also valid for a zero penalty).
+    residual=matrix_factor(sp.expand(lhs-smooth)) if isinstance(x,MatrixExpr) else sp.simplify(lhs-smooth)
+    level=sp.simplify(c*weight)
+    r=pr.doprint(residual);v=pr.doprint(x)
+    if isinstance(x,MatrixExpr):
+        if x.cols!=1 and x.rows!=1:raise InputError("Componentwise norm conditions require a vector.")
+        r=r"\left("+r+r"\right)_{i}"
+        v=v+r"_{i}"
+        ctx.analysis_notes.append("Equivalent conditions for every component i; not an explicit solution.")
+    else:ctx.analysis_notes.append("Equivalent sign cases; not an explicit solution.")
+    upper=pr.doprint(level);lower=pr.doprint(-level)
+    return [r+r"\in\begin{cases}\left\{"+upper+r"\right\}&"+v+r">0\\\left["+lower+", "+upper+r"\right]&"+v+r"=0\\\left\{"+lower+r"\right\}&"+v+r"<0\end{cases}"]
+
 
 def iteration_problem(payload,ctx,pr):
     lhs=payload.get("lhs","");rhs=payload.get("rhs","")
@@ -1503,11 +1172,16 @@ def calculate(payload,notes=None):
     ctx.assignments=payload.get("assignments",[])
     ctx.analysis_notes=notes if notes is not None else []
     if op=="validate_variables":return []
-    if op.startswith("opt_"):return optimization_lines(payload,ctx,pr)
     if op in ("iteration_validate","iteration_prepare","iterate"):return iteration_problem(payload,ctx,pr)
     if op=="prox_definition":return proximal_definition(raw,ctx,pr)
     inclusion=top_split(raw,{r"\in","∈"})
     if inclusion:return inclusion_lines(payload,ctx,pr,inclusion)
+    # A standalone set-valued derivative can be simplified as an expression,
+    # or solved as the stationarity condition 0 in that expression.
+    if r"\svsubgradop" in TOKEN.findall(raw) and op in ("solve","simplify","expand","factor","evaluate"):
+        result=inclusion_lines(payload,ctx,pr,("0",raw))
+        if op=="solve":return result
+        return [top_split(line,{r"\in"})[1].strip() for line in result]
     sides,relation=parse_relation(raw,ctx)
     sides=[ctx.refine(side) for side in sides]
     if op=="infer_shape":
@@ -1522,7 +1196,17 @@ def calculate(payload,notes=None):
         return [json.dumps(shape)]
     if op in ("validate_rule","substitute","transform","collect","system"):
         return derivation(op,payload,ctx,pr,sides,relation)
-    if relation not in ("","="):raise InputError("Use Transform for inequality rules.")
+    if relation not in ("","="):
+        if op!="solve":raise InputError("Use Solve for a scalar inequality.")
+        x=ctx.symbol(payload.get("target"))
+        if not isinstance(x,sp.Symbol) or any(isinstance(v,MatrixExpr) for v in sides):
+            raise InputError("Choose a scalar real variable for an inequality.")
+        unrestricted_real(x,ctx)
+        z=sp.Dummy(real=True)
+        rel=RELATIONS[relation](*[v.xreplace({x:z}) for v in sides],evaluate=False)
+        try:solution=sp.solve_univariate_inequality(rel,z,relational=True)
+        except (NotImplementedError,ValueError):raise InputError("No explicit inequality solution found.")
+        return [pr.doprint(solution.xreplace({z:x}))]
     if op=="ode":
         if ctx.function is None:raise InputError("Choose dependent and independent variables.")
         y=ctx.function(ctx.independent)
@@ -1547,6 +1231,12 @@ def calculate(payload,notes=None):
         sol=sp.solve(eq,x)
         if not sol:raise InputError("No explicit solution found.")
         return [pr.doprint(sp.Eq(x,s,evaluate=False)) for s in sol]
+    if op=="subgradient":
+        if relation:raise InputError("Select an expression, not a relation.")
+        x=ctx.symbol(payload.get("target"))
+        if x is None:raise InputError("Choose a differentiation variable.")
+        f=expand_assignments(sides[0],payload.get("assignments",[]),ctx,hold=x)
+        return [subgradient_expression(f,x,ctx,pr)]
     if op in ("gradient","hessian"):
         if relation:raise InputError("Select a scalar objective without an equals sign.")
         targets=[ctx.symbol(name) for name in payload.get("targets",[])]
