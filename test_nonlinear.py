@@ -35,7 +35,7 @@ defs[1]["rows"]="2";defs[4]["rows"]="2"
 ista=run("iterate",r"\svvarb_{k+1}:=\svsoftop(\svvarb_k+\svvare,\svvard)",lhs=r"\svvarb_{k+1}",rhs=r"\svsoftop(\svvarb_k+\svvare,\svvard)",steps=2,start=0,variables=defs,values={"w":[0,0],"z":[2,.5],"lam":[1]})
 assert "2.0" in ista and "matrix" in ista
 for p in [
-    dict(op="solve",latex=r"0\in x^2+\svsubgradop_x\left(\left|x\right|\right)",target="x"),
+    dict(op="solve",latex=r"0\in x^2+\svsubgradop_x\left(\left|x\right|\right)^2",target="x"),
     dict(op="simplify",latex=r"\svproxop_x\left(-x^2,z\right)"),
     dict(op="iterate",latex="x_{k+1}:=1/x_k",lhs="x_{k+1}",rhs="1/x_k",steps=1,start=0,values={"x":[0]})]:
     assert "error" in json.loads(cas.calculate_json(json.dumps(p))),p
